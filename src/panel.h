@@ -7,9 +7,12 @@
 
 #include "sys.h"
 #include "vfs.h"
+#include "screen.h"
 
 #define PANEL_MAX   1024        /* entrees par panneau */
-#define PANEL_ROWS  19          /* lignes de fichiers visibles */
+/* Lignes de fichiers visibles : 19 sur l'ecran de 25 lignes, moins dans la
+ * fenetre de la version GEM. Le cadre suit le bas de l'ecran (panel.c). */
+#define PANEL_ROWS  (scr_rows - 6)
 
 enum { SORT_NAME, SORT_EXT, SORT_SIZE, SORT_DATE, SORT_NONE, SORT_COUNT };
 

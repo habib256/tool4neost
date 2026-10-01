@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_elf2prg.py -- l'executable TOS produit est-il bien forme ?
 
-On relit build/TOSFC.PRG comme le ferait le chargeur du GEMDOS : en-tete,
+On relit build/TOSFC.PRG et build/TOSFCGEM.PRG comme le ferait le chargeur du GEMDOS : en-tete,
 table de relocation (deltas pairs, dans le texte ou les donnees), et on
 verifie que reloger a deux adresses differentes ne change que les longs
 listes -- de la valeur de l'ecart exactement.
@@ -39,9 +39,8 @@ def relocate(prg, base):
     return body, offs
 
 
-def main():
-    build = sys.argv[1] if len(sys.argv) > 1 else "build"
-    prg = open(os.path.join(build, "TOSFC.PRG"), "rb").read()
+def check(path):
+    prg = open(path, "rb").read()
     fails = []
     magic, tlen, dlen, blen, slen = struct.unpack(">HIIII", prg[:18])
     if magic != 0x601A:
@@ -70,8 +69,15 @@ def main():
             fails.append("relocated pointer at %x points outside the program" % o)
             break
     for f in fails:
-        print("FAIL " + f)
-    print("test_elf2prg: %d relocations, %d failed" % (len(offs), len(fails)))
+        print("FAIL %s: %s" % (os.path.basename(path), f))
+    print("test_elf2prg: %s: %d relocations, %d failed"
+          % (os.path.basename(path), len(offs), len(fails)))
+    return len(fails)
+
+
+def main():
+    build = sys.argv[1] if len(sys.argv) > 1 else "build"
+    fails = sum(check(os.path.join(build, n)) for n in ("TOSFC.PRG", "TOSFCGEM.PRG"))
     return 1 if fails else 0
 
 

@@ -11,7 +11,7 @@ Manage files — every copy read back and checked — open disk images and archi
 
 ![TOS File Cmd's two panels in medium resolution: tagged files, sizes, dates and the key bar](docs/screenshots/01-panels.png)
 
-*80 columns in medium or high resolution. Keyboard and mouse. Boots from a single floppy.*
+*80 columns in medium or high resolution. Keyboard and mouse. Boots from a single floppy — or runs in a GEM window.*
 
 </div>
 
@@ -36,6 +36,7 @@ the other side — written, closed, read back and compared.
 | **Floppy tools** | **F**: read a floppy into a `.ST` image, write a `.ST` or `.MSA` image to a floppy, copy a whole floppy with one drive or two, format 360, 720, 800 or 880 KB. Every written track is read back. The floppy TOSFC started from is never overwritten. |
 | **Attributes** | Read-only, hidden, system and archive bits, for one file or a tagged batch. |
 | **Mouse or keyboard** | Click to select, click again to open, right-click to tag; click a column title to sort. Every command also has a key, and the familiar function keys work. |
+| **Full screen or GEM** | `TOSFC.PRG` takes the whole screen and boots from `AUTO`. `TOSFCGEM.PRG` runs the same panels in a window of the GEM desktop, with File, Panel and Tools menus and desk accessories at hand. Same code underneath, same safety. |
 | **Remember** | Options → Save writes `TOSFC.INF` beside the program: both panels, their sort order and the options come back next time. Nothing is written unless you ask. |
 
 Tools and plugins are next: see the [roadmap](TODO.md).
@@ -65,7 +66,7 @@ Build the disks with `make disk` (a release will carry them), then:
 
 | Disk | For |
 |---|---|
-| `TOSFC-0.4.0.st` | 720 KB double-sided floppy: any ST with a double-sided drive |
+| `TOSFC-0.4.0.st` | 720 KB double-sided floppy: any ST with a double-sided drive. Also carries `TOSFCGEM.PRG`, the GEM version |
 | `TOSFC-0.4.0-SS.st` | 360 KB single-sided floppy: the 520 ST's original SF354 drive |
 
 1. Boot the disk: TOS File Cmd starts from its `AUTO` folder. Low
@@ -76,9 +77,13 @@ Build the disks with `make disk` (a release will carry them), then:
    `DEMO\PICTURES`, `DEMO\TEXTS` and `DEMO\MUSIC` show off the viewers,
    the editor and the player; `DEMO\ARCHIVES` holds an LHA, a ZIP, an ARC
    and an MSA floppy image to open.
-   **Q** returns to the desktop, where `TOSFC.PRG` starts it again.
+   **Q** returns to the desktop, where `AUTO\TOSFC.PRG` starts it again.
+4. On the desktop, in medium or high resolution, open `TOSFCGEM.PRG` for
+   the GEM version: the same panels in a window, with menus. See the
+   [manual](docs/MANUAL.md#16-the-gem-version).
 
-On a hard disk, copy `TOSFC.PRG` anywhere and run it from the desktop.
+On a hard disk, copy `TOSFC.PRG` or `TOSFCGEM.PRG` (or both: they share
+`TOSFC.INF`) anywhere and run it from the desktop.
 
 **Tested on:** EmuTOS 1.x in [NeoST](https://github.com/habib256/neost), as
 an ST (512 KB and 1 MB), an STE, colour and monochrome. Atari's own TOS 1.00

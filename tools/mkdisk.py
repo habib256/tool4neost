@@ -3,15 +3,18 @@
 
     mkdisk.py VERSION build/TOSFC.PRG dist/ [build/]
 
-(build/ : la musique de demonstration fabriquee par le Makefile.)
+(build/ : la musique de demonstration fabriquee par le Makefile, et
+TOSFCGEM.PRG, la version GEM, posee a la racine.)
 
 fabrique :
   dist/TOSFC-<v>.st      720 Ko double face : TOSFC.PRG dans AUTO\\ (il demarre
-                         avec la disquette) et a la racine (pour le relancer
-                         depuis le bureau), READ_ME.TXT et le dossier DEMO\\ ;
+                         avec la disquette), TOSFCGEM.PRG a la racine (la
+                         version GEM, dans une fenetre du bureau), READ_ME.TXT
+                         et le dossier DEMO\\ ;
   dist/TOSFC-<v>-SS.st   360 Ko simple face, pour le lecteur SF354 d'origine
-                         du 520 ST : le meme contenu, sans BIG.BIN, MANUAL.TXT, LONG.TXT
-                         ni deux des images.
+                         du 520 ST : TOSFC.PRG a la racine au lieu de la version
+                         GEM, et ni BIG.BIN, MANUAL.TXT, LONG.TXT ni deux des
+                         images.
 
 Tout le contenu de demonstration est genere ici : aucun fichier tiers.
 """
@@ -43,7 +46,9 @@ def readme(version):
         "===================\r\n\r\n"
         "Two panels. One Atari ST.\r\n\r\n"
         "This disk starts TOS File Cmd from its AUTO folder. Quit with Q to reach\r\n"
-        "the desktop; TOSFC.PRG at the root starts it again.\r\n\r\n"
+        "the desktop. TOSFCGEM.PRG, if this disk has it, is the GEM version:\r\n"
+        "the same panels in a desktop window, with menus (medium or high\r\n"
+        "resolution). AUTO\\TOSFC.PRG starts the full-screen version again.\r\n\r\n"
         "  TAB      switch panels          RETURN  open a folder\r\n"
         "  ESC      go up                  SPACE   tag a file\r\n"
         "  C / V    copy / move            R       rename\r\n"
@@ -132,11 +137,22 @@ def demo_floppy():
     return fat12.msa(f.build(), spt=9, sides=1)
 
 
-def build(version, prg, geometry, build_dir=None):
+def build(version, prg, geometry, build_dir=None, extra=None, auto=True):
+    """extra : {nom: octets} poses a la racine ; auto=False : sans AUTO\\
+    (bench/gem.py : le bureau d'EmuTOS lance la version GEM, EMUDESK.INF)."""
     b = fat12.Builder(geometry, label="TOSFC")
-    b.mkdir("AUTO")
-    b.add("AUTO\\TOSFC.PRG", prg)
-    b.add("TOSFC.PRG", prg)
+    for name, data in sorted((extra or {}).items()):
+        b.add(name, data)
+    if auto:
+        b.mkdir("AUTO")
+        b.add("AUTO\\TOSFC.PRG", prg)
+    # A la racine, ce qui se lance du bureau : la version GEM sur la 720 Ko ;
+    # la 360 Ko n'a de place que pour un second TOSFC.PRG.
+    gem = os.path.join(build_dir, "TOSFCGEM.PRG") if build_dir else None
+    if geometry == "720k" and gem and os.path.exists(gem):
+        b.add("TOSFCGEM.PRG", open(gem, "rb").read())
+    else:
+        b.add("TOSFC.PRG", prg)
     b.add("READ_ME.TXT", readme(version))
     b.mkdir("DEMO")
     b.mkdir("DEMO\\TEXTS")
@@ -193,7 +209,7 @@ def build(version, prg, geometry, build_dir=None):
     if geometry == "720k":
         b.add("DEMO\\TEXTS\\MANUAL.TXT", manual_text())
         b.add("DEMO\\TEXTS\\LONG.TXT", long_text())
-        b.add("DEMO\\BIG.BIN", bytes((k * 31 + (k >> 8)) & 0xFF for k in range(90000)),
+        b.add("DEMO\\BIG.BIN", bytes((k * 31 + (k >> 8)) & 0xFF for k in range(78000)),
               date=dos_date(1995, 5, 5))
     return b.build()
 

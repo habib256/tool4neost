@@ -1,6 +1,10 @@
 /*
  * screen.h -- ecran texte 80 x 25 dessine directement en memoire video.
  *
+ * Version GEM (screen_gem.c) : la meme grille, dessinee par le VDI dans une
+ * fenetre, avec moins de lignes (scr_rows) : les dispositions se calent sur
+ * scr_rows, jamais sur SCR_ROWS, qui n'est que la taille des tampons.
+ *
  * scr_chr/scr_att sont l'ecran voulu ; scr_flush() ne redessine que les
  * cellules qui ont change. Les bancs lisent scr_chr dans la memoire de
  * l'Atari (symbole du lien) : c'est le texte exact que l'utilisateur voit.
@@ -9,7 +13,7 @@
 #define SCREEN_H
 
 #define SCR_COLS 80
-#define SCR_ROWS 25
+#define SCR_ROWS 25             /* au plus ; scr_rows lignes en service */
 
 /* Attributs : couleur de texte et de fond, et leur equivalent monochrome. */
 enum {
@@ -50,10 +54,14 @@ extern unsigned char scr_chr[SCR_ROWS * SCR_COLS];
 extern unsigned char scr_att[SCR_ROWS * SCR_COLS];
 extern short scr_mono;          /* 1 en haute resolution monochrome */
 extern short scr_cell_h;        /* 8 ou 16 lignes par caractere */
+extern short scr_rows;          /* lignes en service : 25, ou moins sous GEM */
 
 /* 0 si l'ecran est pris en main, sinon un message a afficher par le TOS. */
 const char *scr_init(void);
 void scr_exit(void);
+/* Message d'erreur avant ou au lieu de l'ecran (console du TOS, ou alerte
+ * du GEM), puis attente de l'utilisateur. */
+void scr_fatal(const char *msg);
 
 extern unsigned char scr_row_dirty[SCR_ROWS];
 

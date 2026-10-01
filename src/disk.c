@@ -367,41 +367,87 @@ static long want_target(DISK *d, int dev, const unsigned char *sboot, int single
     }
 }
 
+/*
+ * Les pistes lues attendent en memoire leur ecriture, compressees sans
+ * perte : un secteur fait d'un seul octet repete (secteur jamais ecrit,
+ * $E5 du formatage, zeros) tient en 2 octets, les autres restent entiers.
+ * Une disquette peu remplie se copie ainsi en une seule passe : la source
+ * une fois, la cible une fois. Rien n'est deduit de la FAT : secteurs libres,
+ * fichiers effaces et formats inconnus sont copies tels quels, octet pour
+ * octet.
+ */
+#define SEC_RAW  0                      /* 512 octets suivent */
+#define SEC_FILL 1                      /* un octet suit, repete 512 fois */
+
+static unsigned char *pack_track(unsigned char *p, const unsigned char *t, int spt)
+{
+    int s, i;
+    for (s = 0; s < spt; s++, t += 512) {
+        for (i = 1; i < 512 && t[i] == t[0]; i++) ;
+        if (i == 512) {
+            *p++ = SEC_FILL;
+            *p++ = t[0];
+        } else {
+            *p++ = SEC_RAW;
+            memcpy(p, t, 512);
+            p += 512;
+        }
+    }
+    return p;
+}
+
+static const unsigned char *unpack_track(const unsigned char *p, unsigned char *t, int spt)
+{
+    int s;
+    for (s = 0; s < spt; s++, t += 512) {
+        if (*p++ == SEC_FILL) memset(t, *p++, 512);
+        else { memcpy(t, p, 512); p += 512; }
+    }
+    return p;
+}
+
 long disk_copy(DISK *d, int src, int dst)
 {
     unsigned char sboot[512], tmp[512];
     GEOM g;
-    long r, tb, cb, per, i, done = 0;
+    long r, tb, worst, done = 0;
     int single = unit(src) == unit(dst), first = 1, side;
-    unsigned char *work = d->buf, *store;
+    /* work : Flopfmt puis relecture (put_track) ; raw : une piste entiere ;
+     * store : les pistes compressees de la tranche en cours. */
+    unsigned char *work = d->buf, *raw, *store, *end, *p;
+    const unsigned char *q;
 
     d->track_err = -1;
     if (single && d->insert && !d->insert(d, 0, src, 0)) return TE_CANCEL;
     r = disk_probe(d, src, sboot, &g);
     if (r) return r;
     tb = (long)g.spt * 512;
-    cb = tb * g.sides;
-    store = d->buf + DISK_WORK + tb;
-    per = (d->bufsize - DISK_WORK - tb) / cb;
-    if (per < 1) return ENSMEM;
-    if (per > g.tracks) per = g.tracks;
+    worst = (long)g.sides * g.spt * 513;         /* un cylindre incompressible */
+    raw = d->buf + DISK_WORK + tb;
+    store = raw + tb;
+    end = d->buf + d->bufsize;
+    if (end - store < worst) return ENSMEM;
     if (!single) {
         r = want_target(d, dst, sboot, 0, tmp);
         if (r) return r;
     }
     while (done < g.tracks) {
-        long n = g.tracks - done < per ? g.tracks - done : per;
-        /* Lecture d'une tranche de cylindres. */
+        long n = 0, i;
+        /* Lecture d'une tranche : autant de cylindres que la memoire en
+         * garde, chacun au pire incompressible. */
         if (!first || !single) {
             r = want_source(d, src, sboot, single, tmp);
             if (r) return r;
         }
-        for (i = 0; i < n; i++) {
-            int cyl = cyl_at(&g, done + i);
+        p = store;
+        while (done + n < g.tracks && end - p >= worst) {
+            int cyl = cyl_at(&g, done + n);
             for (side = 0; side < g.sides; side++) {
-                r = rd(src, store + i * cb + side * tb, 1, cyl, side, g.spt);
+                r = rd(src, raw, 1, cyl, side, g.spt);
                 if (r) { d->track_err = cyl; return r; }
+                p = pack_track(p, raw, g.spt);
             }
+            n++;
         }
         /* Ecriture. */
         if (single) {
@@ -409,10 +455,12 @@ long disk_copy(DISK *d, int src, int dst)
             if (r) return r;
         }
         first = 0;
+        q = store;
         for (i = 0; i < n; i++) {
             int cyl = cyl_at(&g, done + i);
             for (side = 0; side < g.sides; side++) {
-                r = put_track(dst, &g, cyl, side, store + i * cb + side * tb, work);
+                q = unpack_track(q, raw, g.spt);
+                r = put_track(dst, &g, cyl, side, raw, work);
                 if (r) { d->track_err = cyl; return r; }
             }
             if (d->progress && d->progress(d, done + i + 1, g.tracks)) return TE_CANCEL;

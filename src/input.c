@@ -104,6 +104,11 @@ void in_wait(EVENT *e)
     }
 }
 
+void in_menu(int on)
+{
+    (void)on;
+}
+
 int in_escape(void)
 {
     int esc = 0;

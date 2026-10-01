@@ -64,6 +64,37 @@ static void make_disk(int k, int seed, int spt, int sides)
 
 static long disk_len(int spt, int sides) { return 80L * spt * sides * 512; }
 
+/* Une disquette peu remplie : surtout des secteurs d'un seul octet repete
+ * ($E5, zeros, $FF, et d'autres), quelques secteurs de donnees, et des
+ * pieges pour la compression (un seul octet different, en tete ou en fin). */
+static void make_sparse_disk(int k, int seed, int spt, int sides)
+{
+    static unsigned char buf[FD_CYLS * 2 * FD_SPT * 512];
+    static const unsigned char fills[] = { 0xe5, 0x00, 0xff, 0x6c, 0x01 };
+    long n = 80L * spt * sides * 512, sec, i;
+    unsigned x = (unsigned)seed * 2654435761u;
+    for (sec = 0; sec < n / 512; sec++) {
+        unsigned char *b = buf + sec * 512;
+        x = x * 1103515245u + 12345u;
+        if (sec % 97 == 5) {
+            for (i = 0; i < 512; i++) { x = x * 1103515245u + 12345u; b[i] = (unsigned char)(x >> 16); }
+        } else {
+            memset(b, fills[(x >> 16) % sizeof fills], 512);
+            if (sec % 89 == 7) b[511] ^= 1;          /* tout pareil sauf le dernier */
+            if (sec % 83 == 9) b[0] ^= 0x80;         /* tout pareil sauf le premier */
+        }
+    }
+    memcpy(buf, img_st, 512);
+    buf[8] = (unsigned char)seed;
+    buf[9] = (unsigned char)(seed >> 8);
+    buf[10] = 0x5b;
+    buf[19] = (unsigned char)(80 * spt * sides);
+    buf[20] = (unsigned char)((80 * spt * sides) >> 8);
+    buf[24] = (unsigned char)spt;
+    buf[26] = (unsigned char)sides;
+    fd_disk_load(k, buf, n, spt, sides);
+}
+
 static int same_disks(int a, int b, int spt, int sides)
 {
     static unsigned char other[FD_CYLS * 2 * FD_SPT * 512];
@@ -369,6 +400,46 @@ static void t_copy(void)
     CHECK(same_disks(2, 3, 9, 2));
     CHECK(ins_calls == 6);                                    /* source, puis cible x 3 passes */
     CHECK(fd_disk_dump(2, dump, 9, 2, 80) && !memcmp(dump, sbefore, disk_len(9, 2)));
+
+    current = "copy with one drive, mostly empty disk: one pass, byte exact";
+    setup(&d);
+    d.insert = cb_insert;
+    d.bufsize = DISK_WORK + 9 * 512 + 30L * 9 * 512 * 2;     /* 30 cylindres bruts */
+    ins_calls = ins_wrong = ins_cancel_at = 0;
+    src_k = 2;
+    dst_k = 3;
+    make_sparse_disk(2, 31, 9, 2);
+    make_disk(3, 32, 9, 2);
+    fd_nflops = 1;
+    snapshot(2, sbefore);
+    CHECK(disk_copy(&d, 0, 0) == 0);
+    CHECK(same_disks(2, 3, 9, 2));
+    CHECK(ins_calls == 2);                                    /* la source, puis la cible */
+    CHECK(fd_disk_dump(2, dump, 9, 2, 80) && !memcmp(dump, sbefore, disk_len(9, 2)));
+
+    current = "copy with one drive, mostly empty 10-sector disk in 40 KB";
+    setup(&d);
+    d.insert = cb_insert;
+    d.bufsize = DISK_WORK + 2L * 10 * 512 + 2L * 10 * 513 + 40960L;
+    ins_calls = ins_wrong = ins_cancel_at = 0;
+    make_sparse_disk(2, 33, 10, 2);
+    make_disk(3, 34, 9, 2);
+    fd_nflops = 1;
+    fd_disk_dump(2, sbefore, 10, 2, 80);
+    CHECK(disk_copy(&d, 0, 0) == 0);
+    CHECK(same_disks(2, 3, 10, 2));
+    CHECK(ins_calls == 2);
+    CHECK(fd_disk_dump(2, dump, 10, 2, 80) && !memcmp(dump, sbefore, disk_len(10, 2)));
+
+    current = "copy with two drives, mostly empty disk";
+    setup(&d);
+    make_sparse_disk(0, 35, 9, 2);
+    fd_disk_blank(1);
+    fd_drive[0] = 0;
+    fd_drive[1] = 1;
+    fd_nflops = 2;
+    CHECK(disk_copy(&d, 0, 1) == 0);
+    CHECK(same_disks(0, 1, 9, 2));
 
     current = "copy with one drive: source left in, asked again";
     setup(&d);

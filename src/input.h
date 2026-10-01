@@ -1,5 +1,6 @@
 /*
- * input.h -- clavier (BIOS) et souris (paquets IKBD) sans le GEM.
+ * input.h -- clavier (BIOS) et souris (paquets IKBD) sans le GEM ;
+ * input_gem.c : les memes evenements tires de l'AES, et la barre de menus.
  */
 #ifndef INPUT_H
 #define INPUT_H
@@ -54,5 +55,9 @@ void in_wait(EVENT *e);
 /* Pour les operations longues : 1 si ESC a ete frappe (les autres touches
  * sont ignorees). */
 int in_escape(void);
+/* Version GEM : la barre de menus ne repond que lorsque le programme attend
+ * une commande (1), jamais pendant une boite ou une visionneuse (0). Un
+ * choix de menu arrive comme la touche du raccourci. Rien sans le GEM. */
+void in_menu(int on);
 
 #endif

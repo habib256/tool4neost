@@ -20,7 +20,7 @@
 #include "tos.h"
 #include "libc.h"
 
-#define ROWS 23                 /* lignes 1 a 23 */
+#define ROWS (scr_rows - 2)      /* lignes 1 a scr_rows - 2 */
 #define MEM_RESERVE 49152L      /* systeme + tampons d'enregistrement */
 #define SAVE_HALF 8192L
 #define GROW 32768L             /* place pour taper, au-dela du fichier */
@@ -107,8 +107,8 @@ static void draw(ED *e, const char *status)
     str_add(title, e->b.eol == EOL_CRLF ? " bytes CRLF" : e->b.eol == EOL_LF ? " bytes LF" : " bytes CR",
             sizeof title);
     scr_field(0, 0, SCR_COLS, title, A_BARTXT);
-    if (status && status[0]) scr_field(0, 24, SCR_COLS, status, A_TITLE);
-    else scr_field(0, 24, SCR_COLS,
+    if (status && status[0]) scr_field(0, scr_rows - 1, SCR_COLS, status, A_TITLE);
+    else scr_field(0, scr_rows - 1, SCR_COLS,
                    " Arrows move  Shift+arrows page/line ends  Ctrl+Y cut line  F10 save  ESC quit",
                    A_BARKEY);
 

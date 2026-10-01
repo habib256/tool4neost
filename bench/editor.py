@@ -110,7 +110,7 @@ def main():
             d = st.dialog()
             c.check(d and d[0] == "Edit" and what in " ".join(d[1]), "%s is not edited" % name)
             st.hit("RETURN")
-        st.go(0, "A:\\")
+        st.go(0, "A:\\AUTO\\")
         st.select(0, "TOSFC.PRG")
         st.letter("e")
         d = st.dialog()

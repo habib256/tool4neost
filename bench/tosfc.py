@@ -109,12 +109,16 @@ class TOSFC(NeoST):
         self.idle()
 
     # ---- lecture de l'ecran ----
+    def rows(self):
+        """Lignes en service : 25, moins dans la fenetre de la version GEM."""
+        return self.var("scr_rows")
+
     def panel(self, side):
-        rows, att = self.screen(), self.attrs()
+        rows, att, n = self.screen(), self.attrs(), self.rows()
         x0 = 40 * side
         title = rows[0][x0 + 1:x0 + 39].strip("═╤ ")
         entries, cursor = [], None
-        for y in range(2, 21):
+        for y in range(2, n - 4):
             cells = rows[y][x0 + 2:x0 + 14]
             name = entry_name(cells)
             if not name:
@@ -122,11 +126,11 @@ class TOSFC(NeoST):
             entries.append(name)
             if att[y * 80 + x0 + 3] in (A_CURSOR, A_CURTAG):
                 cursor = len(entries) - 1
-        tagged = [entry_name(rows[y][x0 + 2:x0 + 14]) for y in range(2, 21)
+        tagged = [entry_name(rows[y][x0 + 2:x0 + 14]) for y in range(2, n - 4)
                   if rows[y][x0 + 1] == "✓"]
         return dict(path=title, entries=entries, cursor=cursor, tagged=tagged,
-                    info=rows[22][x0 + 1:x0 + 39].rstrip(),
-                    free=rows[23][x0 + 1:x0 + 39].strip("═ "),
+                    info=rows[n - 3][x0 + 1:x0 + 39].rstrip(),
+                    free=rows[n - 2][x0 + 1:x0 + 39].strip("═ "),
                     active=any(att[x] == A_BARTXT for x in range(x0, x0 + 40)))
 
     def active(self):

@@ -16,7 +16,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BENCHES = ["smoke", "ops", "data_safety", "mouse", "prefs", "viewers", "editor", "music", "archives", "disktools",
-           "memory"]
+           "memory", "gem"]
 
 
 def main():

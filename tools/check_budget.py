@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_budget.py -- le programme tient-il dans un 520 ST ?
 
-    check_budget.py build/TOSFC.PRG build/
+    check_budget.py [--gem] build/TOSFC.PRG build/
 
 Controle, a chaque construction :
   - la taille chargee (texte + donnees + BSS) par rapport a son plafond ;
@@ -30,6 +30,7 @@ MAIN_STACK = 16384            # crt0.S : stack_bottom .. stack_top
 CRITIC_STACK = 3072           # crt0.S : critic_stack
 TOS_MARGIN = 1024             # appels systeme (trap : pile utilisateur intacte,
                               # mais les gestionnaires y empilent parfois)
+GEM_MARGIN = 2048             # version GEM : l'AES et le VDI en plus, par prudence
 RECURSION = {"do_tree": 16, "del_tree": 16, "scan_tree": 16}
 
 
@@ -72,13 +73,18 @@ def deepest(fn, frames, calls, stack):
 
 
 def main():
-    prg, build = sys.argv[1], sys.argv[2]
+    global TOS_MARGIN
+    args = sys.argv[1:]
+    if args and args[0] == "--gem":
+        TOS_MARGIN = GEM_MARGIN
+        args = args[1:]
+    prg, build = args[0], args[1]
     hdr = open(prg, "rb").read(28)
     magic, tlen, dlen, blen = struct.unpack(">HIII", hdr[:14])
     if magic != 0x601A:
         die("not a TOS executable")
     load = tlen + dlen + blen
-    print("TOSFC.PRG: text %d + data %d + bss %d = %d bytes (budget %d)"
+    print(os.path.basename(prg) + ": text %d + data %d + bss %d = %d bytes (budget %d)"
           % (tlen, dlen, blen, load, LOAD_BUDGET))
     if load > LOAD_BUDGET:
         die("program too large: %d > %d" % (load, LOAD_BUDGET))
@@ -102,10 +108,12 @@ def main():
     print("main stack: worst case %d bytes (reserved %d)" % (need, MAIN_STACK))
     if need > MAIN_STACK:
         die("main stack overflow: %d > %d" % (need, MAIN_STACK))
-    cneed = deepest("critic_c", frames, calls, frozenset()) + 256
-    print("critical-error stack: worst case %d bytes (reserved %d)" % (cneed, CRITIC_STACK))
-    if cneed > CRITIC_STACK:
-        die("critical-error stack overflow: %d > %d" % (cneed, CRITIC_STACK))
+    # La version GEM n'installe pas de gestionnaire critique (ui.c, crt0.S).
+    if TOS_MARGIN != GEM_MARGIN or "critic_c" in frames:
+        cneed = deepest("critic_c", frames, calls, frozenset()) + 256
+        print("critical-error stack: worst case %d bytes (reserved %d)" % (cneed, CRITIC_STACK))
+        if cneed > CRITIC_STACK:
+            die("critical-error stack overflow: %d > %d" % (cneed, CRITIC_STACK))
     # Toute fonction appelee par pointeur (rappels OPS) n'apparait pas dans
     # le graphe : on ajoute le pire rappel au pire chemin de fsops.
     cb = max(deepest(f, frames, calls, frozenset())

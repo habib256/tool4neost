@@ -10,7 +10,9 @@ quit.
 
 - **From the floppy**: boot `TOSFC-0.4.0.st` (or `-SS.st` for a single-sided
   drive). TOSFC starts from the `AUTO` folder.
-- **From the desktop**: open `TOSFC.PRG`.
+- **From the desktop**: open `AUTO\TOSFC.PRG` for the full-screen version
+  (on the single-sided disk, `TOSFC.PRG` is also at the root), or
+  `TOSFCGEM.PRG` for the GEM version in a window (see 16).
 
 The left panel opens the folder TOSFC was started from; the right panel
 lists the drives.
@@ -22,7 +24,7 @@ lists the drives.
 ║    Name↓    │  Size   │  Date  │Time ║   column titles: the arrow marks the sort
 ║ ↑..         │     <UP>│        │     ║   the parent folder
 ║ MANY        │    <DIR>│23/09/26│12:00║
-║✓BIG      BIN│   90,000│05/05/95│12:00║   ✓ = tagged
+║✓BIG      BIN│   78,000│05/05/95│12:00║   ✓ = tagged
 ╟─────────────┴─────────┴────────┴─────╢
 ║BIG.BIN      Archive                  ║   the selected file, or the tag count
 ╚═════════ 467,968 bytes free ═════════╝
@@ -255,9 +257,13 @@ says **Read-only**. ESC at the top closes it and selects it again.
   back and compared. The image must not be on the floppy it is written to.
 - **Dup** — copies a whole floppy. With two drives, choose A: to B: or B: to
   A:. With one drive, TOSFC reads as much of the source as memory holds
-  (a few passes on a 520 ST, two with 1 MB) and asks you to swap the
-  source and target floppies until it is done. It checks each floppy you insert: if the source
-  is still in the drive when it wants the target, it asks again.
+  and asks you to swap the source and target floppies until it is done.
+  Empty space costs almost no memory, so a floppy that is not full usually
+  needs a single swap: the source once, then the target once. A full 720 KB
+  floppy needs two passes with 1 MB, and about five on a 520 ST, whose
+  memory cannot hold more than a fifth of it. It checks each floppy you
+  insert: if the source is still in the drive when it wants the target, it
+  asks again. The copy is exact, byte for byte, free sectors included.
 - **Format** — 720 KB (9 sectors, 2 sides), 800 KB (10 sectors), 880 KB
   (11 sectors; not every drive manages it) or 360 KB (single-sided). The new
   floppy gets a fresh serial number, so GEMDOS never mistakes it for another.
@@ -303,3 +309,34 @@ disk for B: when needed.
 - Inside an archive, a file must fit in free memory to be viewed or copied.
 - Creating archives and writing into images are not planned; program
   launching and tools are for the next versions.
+
+## 16. The GEM version
+
+`TOSFCGEM.PRG` (at the root of the 720 KB disk) is the same file manager in
+a window of the GEM desktop, with a menu bar. Everything else — panels,
+keys, mouse, dialogs, viewers, editor, music, floppy tools, `TOSFC.INF` —
+is shared with the full-screen version and behaves the same.
+
+- It needs 80 columns: **medium or high resolution**. In low resolution it
+  says so and goes back to the desktop; switch with *Set Video* (or
+  *Set Preferences*) or run `AUTO\TOSFC.PRG`, which switches by itself.
+- The window keeps the desktop's colours and leaves the menu bar visible,
+  so it shows **22 rows** instead of 25: 16 files per panel instead of 19,
+  and the help in two pages. The window can be moved by its title bar;
+  its close box quits (after the usual question).
+- **Menus**: *File* (open, view, edit, copy, move, rename, delete, new
+  folder, attributes, quit), *Panel* (switch, parent, drives, sort, read
+  again, tags) and *Tools* (floppy tools, music, options, help). Each entry
+  shows its key, and does exactly what the key does.
+- The menu bar answers only while TOSFC waits for a command: inside a
+  dialog, a viewer or an operation, it stays closed, so a menu can never
+  answer a question for you, and no desk accessory starts in the middle of
+  an operation.
+- Pictures still take the whole screen, in their own resolution; when you
+  leave, the desktop and every window are redrawn.
+- Disk errors (write-protected floppy, empty drive) are shown by GEM's own
+  alert box, over the window, with its usual buttons. Cancel lets the
+  operation fail cleanly, exactly as in section 13.
+- Desk accessories can be used while TOSFC waits for a command. Do not
+  use one to change the files of a folder shown in a panel: press Ctrl+R
+  (or *Panel*, *Read again*) afterwards.

@@ -28,7 +28,9 @@ def session(c, label, disk, **kw):
         st.boot()
         left, right = st.panel(0), st.panel(1)
         c.check(left["path"] == "A:\\", "%s: left panel opens A:\\ (%s)" % (label, left["path"]))
-        c.check(left["entries"][:4] == ["AUTO", "DEMO", "READ_ME.TXT", "TOSFC.PRG"],
+        # A la racine : la version GEM sur la 720 Ko, TOSFC.PRG sur la 360 Ko.
+        prog = "TOSFC.PRG" if "360" in label else "TOSFCGEM.PRG"
+        c.check(left["entries"][:4] == ["AUTO", "DEMO", "READ_ME.TXT", prog],
                 "%s: root of the disk listed and sorted (%s)" % (label, left["entries"]))
         c.check(right["path"] == "Drives" and "A:" in right["entries"],
                 "%s: right panel lists the drives" % label)

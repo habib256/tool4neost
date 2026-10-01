@@ -1,6 +1,7 @@
 # TOS File Cmd -- two-panel file manager, Atari ST.
 #
-#   make          build/TOSFC.PRG (and build/tosfc.sym, build/tosfc.map)
+#   make          build/TOSFC.PRG (and build/tosfc.sym, build/tosfc.map), and
+#                 build/TOSFCGEM.PRG, the GEM version (build/gem/tosfc.sym...)
 #   make disk     dist/TOSFC-<v>.st (720 KB) and dist/TOSFC-<v>-SS.st (360 KB)
 #   make test     host tests: file operations with injected faults, TOSFC.INF,
 #                 the FAT12 tool, and the memory budget of the program
@@ -26,18 +27,26 @@ CFLAGS = -mcpu=68000 -Os -fomit-frame-pointer -ffreestanding \
          -Wall -Wextra -Wno-unused-parameter -std=gnu99 -fcallgraph-info=su \
          --param=min-pagesize=0
 LDFLAGS = -mcpu=68000 -nostdlib -T src/tosfc.ld -Wl,--emit-relocs \
-          -Wl,-Map,$(BUILD)/tosfc.map -Wl,--no-warn-rwx-segments
+          -Wl,--no-warn-rwx-segments
 
-OBJS = crt0.o main.o screen.o input.o ui.o panel.o fsops.o prefs.o view.o picture.o \
-       textview.o edit.o edbuf.o spec512.o music.o musicisr.o lzh.o ice.o ym.o sndh.o \
-       vfs.o inflate.o arc.o disk.o flop.o sys_tos.o libc.o
-OBJS := $(addprefix $(BUILD)/,$(OBJS))
+# Le coeur est commun ; seuls l'ecran et les entrees changent. La version
+# GEM est compilee a part (build/gem/, -DTOSFC_GEM) : son graphe d'appels et
+# sa pile sont controles pour elle-meme.
+COMMON = ui.o panel.o fsops.o prefs.o view.o picture.o \
+         textview.o edit.o edbuf.o spec512.o music.o musicisr.o lzh.o ice.o ym.o sndh.o \
+         vfs.o inflate.o arc.o disk.o flop.o sys_tos.o libc.o
+OBJS := $(addprefix $(BUILD)/,crt0.o main.o screen.o screen_st.o input.o $(COMMON))
+GEM_OBJS := $(addprefix $(BUILD)/gem/,crt0.o main.o screen.o screen_gem.o input_gem.o gem.o \
+              $(COMMON))
 HDRS = $(wildcard src/*.h)
 
-all: $(BUILD)/TOSFC.PRG
+all: $(BUILD)/TOSFC.PRG $(BUILD)/TOSFCGEM.PRG
 
 $(BUILD):
 	mkdir -p $(BUILD) $(BUILD)/host
+
+$(BUILD)/gem:
+	mkdir -p $(BUILD)/gem
 
 $(BUILD)/%.o: src/%.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -45,13 +54,27 @@ $(BUILD)/%.o: src/%.c $(HDRS) | $(BUILD)
 $(BUILD)/%.o: src/%.S | $(BUILD)
 	$(CC) -mcpu=68000 $(ASFLAGS) -c $< -o $@
 
+$(BUILD)/gem/%.o: src/%.c $(HDRS) | $(BUILD)/gem
+	$(CC) $(CFLAGS) -DTOSFC_GEM -c $< -o $@
+
+$(BUILD)/gem/%.o: src/%.S | $(BUILD)/gem
+	$(CC) -mcpu=68000 $(ASFLAGS) -DTOSFC_GEM -c $< -o $@
+
 $(BUILD)/tosfc.elf: $(OBJS) src/tosfc.ld
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) -lgcc
+	$(CC) $(LDFLAGS) -Wl,-Map,$(BUILD)/tosfc.map -o $@ $(OBJS) -lgcc
+
+$(BUILD)/gem/tosfc.elf: $(GEM_OBJS) src/tosfc.ld
+	$(CC) $(LDFLAGS) -Wl,-Map,$(BUILD)/gem/tosfc.map -o $@ $(GEM_OBJS) -lgcc
 
 $(BUILD)/TOSFC.PRG: $(BUILD)/tosfc.elf tools/elf2prg.py tools/check_budget.py
 	$(PYTHON) tools/elf2prg.py $< $@
 	$(NM) -n $< > $(BUILD)/tosfc.sym
 	$(PYTHON) tools/check_budget.py $@ $(BUILD)
+
+$(BUILD)/TOSFCGEM.PRG: $(BUILD)/gem/tosfc.elf tools/elf2prg.py tools/check_budget.py
+	$(PYTHON) tools/elf2prg.py $< $@
+	$(NM) -n $< > $(BUILD)/gem/tosfc.sym
+	$(PYTHON) tools/check_budget.py --gem $@ $(BUILD)/gem
 
 # La musique de demonstration (tools/chiptune.py) : un YM5 en LHA -lh5-, et
 # un SNDH assemble ici, en clair et compresse ICE! par unice68.
@@ -67,7 +90,7 @@ $(BUILD)/TOSFC.SND: $(BUILD)/PLAIN.SND $(BUILD)/host/icetool
 
 MUSIC_DEMO = $(BUILD)/WELCOME.YM $(BUILD)/PLAIN.SND $(BUILD)/TOSFC.SND
 
-disk: $(BUILD)/TOSFC.PRG tools/mkdisk.py tools/fat12.py $(MUSIC_DEMO)
+disk: $(BUILD)/TOSFC.PRG $(BUILD)/TOSFCGEM.PRG tools/mkdisk.py tools/fat12.py $(MUSIC_DEMO)
 	$(PYTHON) tools/mkdisk.py $(VERSION) $(BUILD)/TOSFC.PRG $(DIST) $(BUILD)
 
 HOST_CFLAGS = -std=c99 -Wall -Wextra -g -DTOSFC_HOST -fsanitize=address,undefined
@@ -122,7 +145,7 @@ $(BUILD)/host/data/.stamp: tests/gen_lzh.py tests/gen_vfs.py tools/lha.py tools/
 
 test: $(BUILD)/host/test_fsops $(BUILD)/host/test_prefs $(BUILD)/host/test_view \
       $(BUILD)/host/test_edit $(BUILD)/host/test_music $(BUILD)/host/test_vfs $(BUILD)/host/test_disk \
-      $(BUILD)/host/data/.stamp $(BUILD)/TOSFC.PRG
+      $(BUILD)/host/data/.stamp $(BUILD)/TOSFC.PRG $(BUILD)/TOSFCGEM.PRG
 	$(BUILD)/host/test_fsops
 	$(BUILD)/host/test_prefs
 	$(BUILD)/host/test_view
@@ -138,6 +161,8 @@ bench: disk
 	$(PYTHON) bench/run_all.py
 
 clean:
-	rm -f $(BUILD)/*.o $(BUILD)/*.su $(BUILD)/tosfc.* $(BUILD)/TOSFC.PRG $(BUILD)/host/*
+	rm -f $(BUILD)/*.o $(BUILD)/*.su $(BUILD)/*.ci $(BUILD)/tosfc.* $(BUILD)/TOSFC.PRG \
+	      $(BUILD)/TOSFCGEM.PRG $(BUILD)/host/*
+	rm -rf $(BUILD)/gem
 
 .PHONY: all disk test bench clean

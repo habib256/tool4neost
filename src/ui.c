@@ -76,7 +76,7 @@ int ui_dialog(const char *title, const char *const *lines, int nlines,
     if (w > SCR_COLS - 2) w = SCR_COLS - 2;
     h = nlines + 5;
     x = (SCR_COLS - w) / 2;
-    y = (SCR_ROWS - h) / 2;
+    y = (scr_rows - h) / 2;
 
     push_screen();
     scr_box(x, y, w, h, A_DIALOG);
@@ -136,7 +136,7 @@ int ui_confirm(const char *title, const char *l1, const char *l2, int def_yes)
 
 int ui_input(const char *title, const char *prompt, char *buf, int cap)
 {
-    int w = 44, h = 7, x = (SCR_COLS - w) / 2, y = (SCR_ROWS - h) / 2;
+    int w = 44, h = 7, x = (SCR_COLS - w) / 2, y = (scr_rows - h) / 2;
     int len = (int)strlen(buf), pos = len, fw = w - 4, i, res = -1;
     EVENT e;
 
@@ -194,7 +194,7 @@ static int pg_x, pg_y;
 void ui_progress_open(const char *title)
 {
     pg_x = (SCR_COLS - PW) / 2;
-    pg_y = 9;
+    pg_y = (scr_rows - 7) / 2;
     push_screen();
     scr_box(pg_x, pg_y, PW, 7, A_DIALOG);
     box_title(pg_x, pg_y, PW, title, A_DIALOG);
@@ -234,6 +234,14 @@ void ui_progress_close(void)
 
 /* ---- Erreurs critiques du BIOS ---- */
 
+/* Sous le GEM, l'AES a deja son gestionnaire : une alerte qu'il sauve et
+ * restaure lui-meme, par-dessus les fenetres. Dessiner la notre dans la
+ * fenetre depuis un appel BIOS demanderait le VDI en plein GEMDOS : la
+ * version GEM n'installe rien (ni pile, ni gestionnaire). */
+#ifdef TOSFC_GEM
+void ui_critic_install(void) { }
+void ui_critic_remove(void) { }
+#else
 extern void critic_entry(void);
 static long old_critic;
 
@@ -277,3 +285,4 @@ void ui_critic_remove(void)
 {
     Setexc(0x101, old_critic);
 }
+#endif

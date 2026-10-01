@@ -16,8 +16,12 @@ disquettes jetables.
 Second passage, sans C: : TOSFC demarre de A:, la disquette du programme ;
 l'ecraser par une image, la formater, copier dessus : refuse, octet pour
 octet intacte.
-La copie a un seul lecteur (echanges) n'est verifiee que sur l'hote
-(test_disk) : le protocole de NeoST ne sait pas changer de disquette.
+Troisieme passage, un ST a un seul lecteur (--drive-b off), disquettes
+changees a chaque demande (commande insert de NeoST) : une disquette peu
+remplie passe en une fois sur 520 ST (la source une fois, la cible une
+fois) ; une pleine en plusieurs passes sur 520 ST, deux au plus avec 1 Mo ;
+la mauvaise disquette au mauvais moment est reconnue et redemandee ; copies
+identiques aux sources, sources intactes.
 """
 import os
 import shutil
@@ -76,9 +80,8 @@ def main():
     open(os.path.join(hd, "SAMPLE.MSA"), "wb").write(fat12.msa(sample))
     a_before = open(disk_a, "rb").read()
 
-    # FDC a vitesse reelle : avec --fastfdc, une ecriture qui suit un
-    # formatage lit une memoire alteree (signale a NeoST, voir TODO.md et
-    # bench/repro/fastfdc_format.py).
+    # FDC au rythme reel : le plus proche du materiel. (Le defaut --fastfdc
+    # de bench/repro/fastfdc_format.py est corrige dans NeoST depuis 31c814a.)
     st = TOSFC(disk=disk_a, diskb=disk_b, gemdos=hd, fastfdc=False)
     try:
         st.boot()
@@ -149,7 +152,7 @@ def main():
         st.letter("d")
         st.wait_idle()
         c.check(st.dialog() is None, "copy gives no error (%s)" % st.dialog_text().replace("\n", " | "))
-        c.check("TOSFC.PRG" in st.panel(1)["entries"], "B: now lists the program disk's files")
+        c.check("READ_ME.TXT" in st.panel(1)["entries"], "B: now lists the program disk's files")
         # Deux lecteurs : la cible peut etre une ancienne copie, on l'ecrase.
         menu(st, "d")
         st.letter("a")
@@ -162,6 +165,7 @@ def main():
     c.check(open(disk_a, "rb").read() == a_before, "the source floppy A: is unchanged byte for byte")
     c.check(open(disk_b, "rb").read() == a_before, "B: is an exact copy of A:")
     program_disk(c, work)
+    single_drive(c, work)
     shutil.rmtree(work, ignore_errors=True)
     return c.done()
 
@@ -206,6 +210,97 @@ def program_disk(c, work):
     finally:
         st.close()
     c.check(open(disk_a, "rb").read() == before, "the program disk is unchanged byte for byte")
+
+
+def full_disk():
+    """Une disquette pleine : la zone de donnees remplie d'octets sans
+    repetition (rien a compresser), secteur de boot et FAT intacts."""
+    img = bytearray(data_disk())
+    data0 = (1 + 2 * 5 + 7) * 512                # boot, deux FAT, repertoire racine
+    x = 12345
+    for i in range(data0, len(img)):
+        x = (x * 1103515245 + 12345) & 0xFFFFFFFF
+        img[i] = (x >> 16) & 0xFF
+    return bytes(img)
+
+
+def swap_copy(c, work, label, source, mem, trick=()):
+    """Copie A: -> A: sur un ST a un lecteur. Les disquettes sont changees a
+    chaque demande ; pour chaque sorte de trick ("SOURCE", "TARGET"), on
+    laisse une fois la mauvaise disquette. Rend le nombre de demandes."""
+    hd = hd_with_program(os.path.join(work, "hd-" + label))
+    src = os.path.join(work, label + "-SRC.ST")
+    tgt = os.path.join(work, label + "-TGT.ST")
+    open(src, "wb").write(source)
+    t = fat12.Builder("720k", serial=0x0A0B0C, label="TARGET")
+    t.add("OLD.TXT", b"to be replaced\r\n")
+    open(tgt, "wb").write(t.build())
+    st = TOSFC(disk=src, gemdos=hd, fastfdc=False, mem=mem, extra=("--drive-b", "off"))
+    asks = {"SOURCE": 0, "TARGET": 0}
+    refused = {"SOURCE": False, "TARGET": False}
+    try:
+        st.boot()
+        c.check(st.word(0x4A6) == 1, "%s: one drive, _nflops = 1" % label)
+        st.go(0, "C:\\")
+        menu(st, "d")
+        d = st.dialog()
+        c.check(d and d[0] == "Disk copy" and "From drive A: to drive A:" in d[1],
+                "%s: the copy goes from A: to A: (%s)" % (label, d))
+        st.letter("d")
+        pending = list(trick)
+        tricked = None
+        mounted = src
+        for _ in range(80):
+            st.wait_idle()
+            boxes = [b for b in st.dialogs() if b[0] == "Disk copy"]
+            if not boxes:
+                break
+            text = " ".join(boxes[0][1])
+            kind = "SOURCE" if "SOURCE" in text else "TARGET"
+            if tricked == kind:                  # la meme demande revient
+                refused[kind] = ("That is the source floppy" in text if kind == "TARGET"
+                                 else "That is not the source floppy" in text)
+                tricked = None
+            else:
+                asks[kind] += 1
+            want = src if kind == "SOURCE" else tgt
+            # La mauvaise disquette, une fois, a partir de la 2e demande de
+            # source (la 1re trouve deja la source) ou a la 1re de cible.
+            if kind in pending and not tricked and (kind == "TARGET" or asks[kind] >= 2):
+                pending.remove(kind)
+                want = tgt if kind == "SOURCE" else src
+                tricked = kind
+            if want != mounted:
+                st.insert("A", want)
+                mounted = want
+            st.run(40)                           # le TOS voit le changement
+            st.hit("RETURN")
+        c.check(st.dialog() is None, "%s: the copy ends without error (%s)"
+                % (label, st.dialog_text().replace("\n", " | ")))
+        for kind in trick:
+            c.check(refused[kind], "%s: the wrong floppy as %s is refused and asked again"
+                    % (label, kind.lower()))
+    finally:
+        st.close()
+    c.check(open(src, "rb").read() == source, "%s: the source is unchanged byte for byte" % label)
+    c.check(open(tgt, "rb").read() == source, "%s: the target is an exact copy" % label)
+    return asks
+
+
+def single_drive(c, work):
+    """Un seul lecteur : TOSFC demande tour a tour la source et la cible, et
+    reconnait chacune a son secteur de boot (numeros de serie differents,
+    comme deux vraies disquettes formatees). Les pistes attendent en memoire
+    compressees sans perte : une disquette peu remplie passe en une fois."""
+    asks = swap_copy(c, work, "520 ST, sparse floppy", data_disk(), "512k", trick=("TARGET",))
+    c.check(asks == {"SOURCE": 1, "TARGET": 1},
+            "520 ST, sparse floppy: one pass, the source once, the target once (%s)" % asks)
+    full = full_disk()
+    asks = swap_copy(c, work, "520 ST, full floppy", full, "512k", trick=("SOURCE",))
+    c.check(asks["SOURCE"] == asks["TARGET"] and asks["TARGET"] <= 6,
+            "520 ST, full floppy: %d passes (720 KB of data, ~150 KB free)" % asks["TARGET"])
+    asks = swap_copy(c, work, "1 MB ST, full floppy", full, "1m")
+    c.check(asks["TARGET"] <= 2, "1 MB ST, full floppy: %d pass(es)" % asks["TARGET"])
 
 
 if __name__ == "__main__":

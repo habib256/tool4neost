@@ -16,9 +16,6 @@
 #include "version.h"
 #include "disk.h"
 
-#define Cconws(s) TRAP_WL(1, 0x09, s)
-#define Cconin()  TRAP_W(1, 0x01)
-
 static PANEL panels[2];
 static int active;
 static FINFO items[PANEL_MAX];
@@ -46,20 +43,20 @@ static short keybar_x[NKEYBAR + 1];
 
 static void draw_keybar(void)
 {
-    int i, x = 0;
+    int i, x = 0, y = scr_rows - 1;
     for (i = 0; i < NKEYBAR; i++) {
         keybar_x[i] = (short)x;
-        scr_puts(x, 24, keybar[i].key, A_BARKEY);
+        scr_puts(x, y, keybar[i].key, A_BARKEY);
         x += (int)strlen(keybar[i].key);
-        scr_puts(x, 24, keybar[i].label, A_BARTXT);
+        scr_puts(x, y, keybar[i].label, A_BARTXT);
         x += (int)strlen(keybar[i].label);
-        if (x < SCR_COLS) scr_putc(x++, 24, ' ', A_NORMAL);
+        if (x < SCR_COLS) scr_putc(x++, y, ' ', A_NORMAL);
     }
     keybar_x[NKEYBAR] = (short)x;
-    scr_fill(x, 24, SCR_COLS - x, ' ', A_NORMAL);
+    scr_fill(x, y, SCR_COLS - x, ' ', A_NORMAL);
     /* Une note au bout de la barre : musique en cours (clignote en pause). */
-    if (music_state() == MUS_PLAYING) scr_putc(SCR_COLS - 1, 24, G_NOTE, A_TITLE);
-    else if (music_state() == MUS_PAUSED) scr_putc(SCR_COLS - 1, 24, G_NOTE, A_FRAME);
+    if (music_state() == MUS_PLAYING) scr_putc(SCR_COLS - 1, y, G_NOTE, A_TITLE);
+    else if (music_state() == MUS_PAUSED) scr_putc(SCR_COLS - 1, y, G_NOTE, A_FRAME);
 }
 
 static void draw(void)
@@ -491,8 +488,9 @@ static void leave_floppy(int dev)
 /* Memoire de travail : presque tout ce qui reste. */
 static long disk_mem(void)
 {
+    /* Toute la memoire libre moins la reserve du systeme : sur un ST de 1 Mo,
+     * une disquette pleine se copie en une ou deux passes. */
     long n = sys_avail() - 32768L;
-    if (n > 600L * 1024) n = 600L * 1024;
     if (n < DISK_WORK + 3L * 512 * DISK_SPT_MAX) return 0;
     dsk.buf = sys_alloc(n);
     dsk.bufsize = dsk.buf ? n : 0;
@@ -626,7 +624,7 @@ static void floppy_copy(void)
         with_drive(l1, sizeof l1, t, dst);
     }
     lines[0] = l1;
-    lines[1] = src == dst ? "You will swap the floppies a few times." : "";
+    lines[1] = src == dst ? "Swap the floppies when asked." : "";
     lines[2] = "Everything on the target floppy is replaced.";
     if (ui_dialog("Disk copy", lines, 3, bt, 2, 1) != 0) return;
     if (!disk_mem()) { ui_error("Disk copy", "", ENSMEM); return; }
@@ -737,13 +735,19 @@ static void cmd_help(void)
         "Copies are verified; a replaced file stays TOSFC.BAK until checked.",
     };
     const int n = (int)(sizeof help / sizeof help[0]);
-    int i;
+    /* Une page sur l'ecran de 25 lignes ; deux dans la fenetre GEM. */
+    int per = scr_rows - 2, first, i, m;
     EVENT e;
-    scr_box(4, 1, 72, n + 4, A_DIALOG);
-    scr_puts(30, 1, " " TOSFC_NAME " " TOSFC_VERSION " ", A_DIALOG);
-    for (i = 0; i < n; i++) scr_field(6, 3 + i, 68, help[i], A_DIALOG);
-    scr_puts(26, n + 4, " Press any key ", A_DIALOG);
-    do in_wait(&e); while (e.type == EV_NONE);
+    for (first = 0; first < n; first += per) {
+        m = n - first < per ? n - first : per;
+        scr_box(4, 0, 72, m + 2, A_DIALOG);
+        scr_puts(30, 0, " " TOSFC_NAME " " TOSFC_VERSION " ", A_DIALOG);
+        for (i = 0; i < m; i++) scr_field(6, 1 + i, 68, help[first + i], A_DIALOG);
+        scr_puts(26, m + 1, first + m < n ? " More: press any key " : " Press any key ", A_DIALOG);
+        do in_wait(&e); while (e.type == EV_NONE);
+        if (e.type == EV_KEY && (e.scan == SC_ESC || e.scan == SC_UNDO)) break;
+        draw();
+    }
 }
 
 static long save_settings(void)
@@ -974,7 +978,7 @@ static void on_click(EVENT *e, int right)
     PANEL *p = &panels[side];
     int rel = e->x - side * 40;
 
-    if (e->y == 24) {
+    if (e->y == scr_rows - 1) {
         if (right) return;
         for (i = 0; i < NKEYBAR; i++)
             if (e->x >= keybar_x[i] && e->x < keybar_x[i + 1]) do_cmd(keybar[i].cmd);
@@ -982,7 +986,7 @@ static void on_click(EVENT *e, int right)
     }
     if (side != active) {
         active = side;
-        if (e->y < 2 || e->y > 20) return;
+        if (e->y < 2 || e->y >= 2 + PANEL_ROWS) return;
     }
     if (e->y == 0) {
         if (!right) show_load_error(panel_up(p));
@@ -996,7 +1000,7 @@ static void on_click(EVENT *e, int right)
         else cmd_sort(p, SORT_NONE);
         return;
     }
-    if (e->y >= 2 && e->y <= 20) {
+    if (e->y >= 2 && e->y < 2 + PANEL_ROWS) {
         int idx = p->top + e->y - 2;
         if (idx >= p->n) return;
         if (right) {
@@ -1078,8 +1082,7 @@ int main(void)
 
     mem = (FINFO *)sys_alloc(2L * PANEL_MAX * sizeof(FINFO));
     if (!mem) {
-        Cconws("TOS File Cmd: not enough memory.\r\n");
-        Cconin();
+        scr_fatal("TOS File Cmd: not enough memory.\r\n");
         return 1;
     }
     panels[0].ent = mem;
@@ -1087,8 +1090,7 @@ int main(void)
 
     msg = scr_init();
     if (msg) {
-        Cconws(msg);
-        Cconin();
+        scr_fatal(msg);
         sys_free(mem);
         return 1;
     }
@@ -1102,7 +1104,9 @@ int main(void)
 
     while (!quit) {
         draw();
+        in_menu(1);
         in_wait(&e);
+        in_menu(0);
         if (e.type == EV_KEY) on_key(&e);
         else if (e.type == EV_CLICK) on_click(&e, 0);
         else if (e.type == EV_RCLICK) on_click(&e, 1);

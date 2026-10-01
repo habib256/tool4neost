@@ -16,8 +16,10 @@ progression et ESC, souris, aide, préférences, erreurs critiques.
   particulier : `Frename` de dossiers sur TOS 1.00, `Fdatime` sur TOS 1.00,
   cache GEMDOS et changement de disquette (`Mediach`).
 - **Machine réelle** : un 520/1040 ST avec lecteur de disquette.
-- **Un seul lecteur** : NeoST déclare toujours deux lecteurs ; le dialogue
-  « Insert disk B: » n'est vérifié que par le code, pas par un banc.
+- **Un seul lecteur** : la copie à un lecteur est vérifiée dans NeoST
+  (`--drive-b off`, `bench/disktools.py`). Le dialogue « Insert disk B: »
+  reste vérifié par le code seulement : EmuTOS (comme Hatari) ne crée pas
+  de lecteur logique B: avec un seul lecteur ; il faut un TOS d'Atari.
 - **Redessin plein écran** : ~20 trames à 8 MHz. Dessiner deux cellules par
   mot de 16 bits et traiter les espaces à part devrait le diviser par deux.
 - **Sélection par la souris** : glisser pour marquer une série.
@@ -65,14 +67,37 @@ Désassembleur 68000, CRC-32, recherche sur un volume, VERIFY, comparaison de
 disques, vue de la FAT et des secteurs, UNDELETE FAT (`$E5`), TREE, SYNC,
 IDENT — en plugins chargés par `Pexec`, avec un SDK.
 
+## Version GEM — suite
+
+- Essayer `TOSFCGEM.PRG` sous le bureau du TOS d'Atari (1.04, 2.06) et
+  sous MultiTOS/MiNT : `AP_TERM`, fenêtre partagée avec d'autres programmes.
+- Fenêtre redimensionnable (la grille sait déjà changer de nombre de
+  lignes ; il faudrait la largeur aussi), et la 80ᵉ colonne entière (le
+  cadre de la fenêtre en cache deux points).
+- Boîtes de dialogue en vrais objets GEM (`form_do`), sélecteur de fichiers.
+- Place sur la disquette 360 Ko pour la version GEM.
+
 ## Côté NeoST (à signaler dans son TODO)
 
 - Des ROM TOS d'Atari dans l'arbre de test, ou une procédure pour les fournir.
-- Une option pour ne déclarer qu'un lecteur de disquette (`_nflops = 1`).
-- Signalé dans le TODO de NeoST le 2026-09-23 : avec `--fastfdc`, une écriture
-  qui suit un formatage lit une mémoire altérée (`bench/repro/fastfdc_format.py`) ;
-  `bench/disktools.py` tourne sans `--fastfdc` en attendant. Demandé aussi : une
-  commande serveur pour changer de disquette (copie à un lecteur).
+
+### Livré par NeoST le 2026-10-01 (commits `31c814a`, `496569c`) — exploité
+
+- **Appel GEMDOS du disque hôte rejoué après une interruption** : corrigé.
+  L'opcode magique de la cartouche était traité avant que le CPU prenne une
+  interruption en attente, puis rejoué au retour (`Fread` servi deux fois).
+  `bench/repro/gemdos_double_read.py` est exact dans les deux modes,
+  `bench/disktools.py` repasse. Le défaut `--fastfdc` signalé le 2026-09-23
+  (`bench/repro/fastfdc_format.py`) avait la même cause : il ne se produit
+  plus, même avec le TOSFC 0.4.0 qui le déclenchait. `disktools.py` reste au
+  rythme réel du FDC, le plus proche du matériel.
+- **`insert A|B FICHIER` / `eject`** au serveur (`NeoST.insert` dans
+  `bench/neost.py`) : la copie à un seul lecteur est jouée dans
+  `disktools.py`. Après un `insert`, laisser au moins 40 trames avant que
+  TOSFC touche le lecteur (le TOS ne voit le changement qu'à sa vérification
+  suivante) ; deux disquettes d'un même test doivent avoir des numéros de
+  série différents.
+- **`--drive-b off`** : un seul lecteur, `_nflops = 1`.
 
 ### Livré par NeoST le 2026-09-23 (commit `c70dc1b`) — exploité
 

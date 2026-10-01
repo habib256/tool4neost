@@ -1,5 +1,48 @@
 # Changelog
 
+## Non publié — version GEM
+
+- **`TOSFCGEM.PRG`** : les mêmes panneaux dans une fenêtre du bureau GEM,
+  avec une barre de menus (*File*, *Panel*, *Tools*, construite en mémoire,
+  sans fichier `.RSC`). Même cœur que `TOSFC.PRG` : seuls l'écran
+  (`screen_gem.c` : la grille copiée par `vrt_cpyfm`, découpée contre la
+  liste des rectangles visibles) et les entrées (`input_gem.c` :
+  `evnt_multi`, menus changés en touches) diffèrent ; liaison AES/VDI sans
+  bibliothèque (`gem.c`). Couleurs du bureau, 22 lignes sous la barre de
+  menus en moyenne et haute résolution ; basse résolution refusée par une
+  alerte. Les images prennent tout l'écran puis le bureau est redessiné.
+- **Sécurité** : les menus ne répondent que quand TOSFC attend une commande
+  (`wind_update(BEG_MCTRL)` ailleurs) ; ESC pendant une opération se lit au
+  BIOS, sans laisser tourner d'accessoire ; erreurs critiques laissées à
+  l'alerte de l'AES (ni gestionnaire ni pile critique dans cette version).
+- La grille suit `scr_rows` (25, ou moins sous GEM) : panneaux, visionneuse,
+  éditeur, boîtes. L'aide se lit en deux pages quand il le faut — et son bas
+  de cadre, coupé sur l'écran de 25 lignes, est revenu.
+- `screen.c` partagé (grille, police, glyphes), `screen_st.c` pour la
+  mémoire vidéo. `make` construit les deux programmes, chacun avec son
+  contrôle de taille et de pile (`build/gem/`, marge AES/VDI de 2 Ko).
+- **Disquette 720 Ko** : `TOSFCGEM.PRG` à la racine à la place du second
+  `TOSFC.PRG` (qui reste dans `AUTO\`) ; `BIG.BIN` ramené à 78 000 octets
+  pour garder la place d'enregistrer `LONG.TXT`. La 360 Ko est inchangée.
+- Bancs : `bench/gem.py` (EmuTOS lance la version GEM par `EMUDESK.INF`,
+  fenêtre comparée au point près en moyenne et haute résolution, menus,
+  clic, copie relue, image plein écran, disquette protégée, basse
+  résolution) ; `bench/repro/gemdos_double_read.py` (défaut de NeoST : un
+  appel GEMDOS du disque hôte rejoué après une interruption, corrigé dans
+  NeoST le 2026-10-01).
+- **Copie de disquette à un lecteur en une passe** : les pistes lues
+  attendent en mémoire compressées sans perte (un secteur d'un seul octet
+  répété tient en 2 octets ; rien n'est tiré de la FAT, la copie reste
+  exacte octet pour octet). Une disquette peu remplie : la source une fois,
+  la cible une fois (six passes auparavant sur un 520 ST). Plus de plafond de
+  600 Ko : une disquette pleine passe en deux fois avec 1 Mo ; sur un 520 ST,
+  environ cinq (sa mémoire libre en tient un cinquième).
+- `bench/disktools.py` : copie à un seul lecteur jouée dans NeoST
+  (`--drive-b off`, disquettes changées par `insert`) : disquette peu
+  remplie en une passe sur 520 ST, pleine sur 520 ST et sur 1 Mo, mauvaises
+  disquettes refusées ; `test_disk` : compression vérifiée (secteurs presque
+  uniformes, 10 secteurs, deux lecteurs).
+
 ## 0.4.0 — 2026-09-23 — J3 : images disque, archives, outils de disquette
 
 - **Images et archives ouvertes comme des dossiers** (RETURN), en lecture

@@ -63,6 +63,7 @@ mouse_handler:
         move.l  (%sp)+,%d0
         rts
 
+#ifndef TOSFC_GEM
 /*
  * etv_critic : appele par le BIOS avec 4(sp).w = erreur, 6(sp).w = lecteur.
  * On bascule sur une pile a nous (la pile superviseur du systeme est petite)
@@ -84,6 +85,7 @@ critic_entry:
         move.l  critic_saved_sp,%sp
         movem.l (%sp)+,%d1-%d7/%a0-%a6
         rts
+#endif
 
         .bss
         .even
@@ -92,9 +94,13 @@ basepage:       .space 4
 mouse_dx:       .space 2
 mouse_dy:       .space 2
 mouse_buttons:  .space 2
+#ifndef TOSFC_GEM
 critic_saved_sp: .space 4
+#endif
         .globl  stack_bottom
 stack_bottom:   .space 16384
 stack_top:
+#ifndef TOSFC_GEM
 critic_stack:   .space 3072
 critic_stack_top:
+#endif

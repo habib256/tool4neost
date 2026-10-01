@@ -149,6 +149,11 @@ class NeoST:
     def word(self, addr):
         return int.from_bytes(self.peek(addr, 2), "big")
 
+    def insert(self, drive, path):
+        """Change la disquette du lecteur drive ("A" ou "B") en cours de
+        session, comme a la main (NeoST >= 496569c)."""
+        self.cmd("insert %s %s" % (drive, path))
+
     def shot(self, path):
         self.cmd("shot " + path)
 

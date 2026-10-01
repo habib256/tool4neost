@@ -262,7 +262,7 @@ def texts(c, disk):
         c.check("0 bytes" in r[0] and "End" in r[0], "an empty file opens")
         st.hit("ESC")
 
-        st.go(0, "A:\\")
+        st.go(0, "A:\\AUTO\\")
         st.select(0, "TOSFC.PRG")
         st.hit("RETURN")
         r = st.screen()
@@ -276,7 +276,7 @@ def texts(c, disk):
         st.letter("h")
         c.check(st.screen()[1][:8].isalnum(), "hex on a binary file")
         st.hit("ESC")
-        c.check(st.panel(0)["path"] == "A:\\", "ESC returns to the panels")
+        c.check(st.panel(0)["path"] == "A:\\AUTO\\", "ESC returns to the panels")
     finally:
         st.close()
 

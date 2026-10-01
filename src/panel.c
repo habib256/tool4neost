@@ -417,7 +417,7 @@ static void center(int x, int y, int w, const char *s, int attr)
 
 void panel_draw(PANEL *p, int x, int active)
 {
-    int i, y;
+    int i, y, bot = scr_rows - 2;      /* bas du cadre, au-dessus des touches */
     char line[48], num[16];
     static const char *const heads[] = { "Name", "Size", "Date", "Time" };
     static const short hx[] = { COL_NAME, COL_SIZE, COL_DATE, COL_TIME };
@@ -429,17 +429,17 @@ void panel_draw(PANEL *p, int x, int active)
     scr_fill(x + 1, 0, 38, G_DH, A_FRAME);
     seps(x, 0, G_DTS, A_FRAME);
     scr_putc(x + 39, 0, G_DTR, A_FRAME);
-    for (y = 1; y <= 22; y++) {
+    for (y = 1; y <= bot - 1; y++) {
         scr_putc(x, y, G_DV, A_FRAME);
         scr_putc(x + 39, y, G_DV, A_FRAME);
     }
-    scr_putc(x, 21, G_DLS, A_FRAME);
-    scr_fill(x + 1, 21, 38, G_SH, A_FRAME);
-    seps(x, 21, G_SBT, A_FRAME);
-    scr_putc(x + 39, 21, G_DRS, A_FRAME);
-    scr_putc(x, 23, G_DBL, A_FRAME);
-    scr_fill(x + 1, 23, 38, G_DH, A_FRAME);
-    scr_putc(x + 39, 23, G_DBR, A_FRAME);
+    scr_putc(x, bot - 2, G_DLS, A_FRAME);
+    scr_fill(x + 1, bot - 2, 38, G_SH, A_FRAME);
+    seps(x, bot - 2, G_SBT, A_FRAME);
+    scr_putc(x + 39, bot - 2, G_DRS, A_FRAME);
+    scr_putc(x, bot, G_DBL, A_FRAME);
+    scr_fill(x + 1, bot, 38, G_DH, A_FRAME);
+    scr_putc(x + 39, bot, G_DBR, A_FRAME);
 
     /* Chemin dans le cadre du haut */
     line[0] = ' ';
@@ -504,15 +504,15 @@ void panel_draw(PANEL *p, int x, int active)
         str_copy(line, "Empty folder", sizeof line);
     }
     if (p->truncated && !p->err) str_copy(line, "Only the first 1024 entries shown", sizeof line);
-    scr_field(x + 1, 22, 38, line, p->ntag ? A_TAG : A_NORMAL);
+    scr_field(x + 1, bot - 1, 38, line, p->ntag ? A_TAG : A_NORMAL);
 
     /* Place libre */
     if (p->vfs) {
-        center(x + 1, 23, 38, " Read-only ", A_FRAME);
+        center(x + 1, bot, 38, " Read-only ", A_FRAME);
     } else if (p->free_ok) {
         line[0] = ' ';
         fmt_ulong(line + 1, p->freeb, ',');
         str_add(line, " bytes free ", sizeof line);
-        center(x + 1, 23, 38, line, A_FRAME);
+        center(x + 1, bot, 38, line, A_FRAME);
     }
 }

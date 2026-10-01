@@ -15,7 +15,7 @@
 #include "tos.h"
 #include "libc.h"
 
-#define TEXT_ROWS 23            /* lignes 1 a 23 ; 0 = titre, 24 = aide */
+#define TEXT_ROWS (scr_rows - 2) /* 0 = titre, scr_rows - 1 = aide */
 #define MEM_RESERVE 32768L      /* laisse au systeme */
 
 typedef struct {
@@ -106,8 +106,8 @@ static void text_draw(const TEXTDOC *d, const char *name, long top, const LOADED
     }
     scr_puts(SCR_COLS - (int)strlen(num), 0, num, A_BARTXT);
 
-    if (status && status[0]) scr_field(0, 24, SCR_COLS, status, A_TITLE);
-    else scr_field(0, 24, SCR_COLS,
+    if (status && status[0]) scr_field(0, scr_rows - 1, SCR_COLS, status, A_TITLE);
+    else scr_field(0, scr_rows - 1, SCR_COLS,
                    " Up/Down line  Left/Right page  Home top/end  F find  N next  H hex  ESC back",
                    A_BARKEY);
 }
@@ -153,7 +153,7 @@ void view_text(PANEL *p, int hex)
         if (e.type == EV_RCLICK) break;
         if (e.type == EV_CLICK) {
             /* Clic en haut : page precedente ; en bas : page suivante. */
-            if (e.y < 12) e.scan = SC_LEFT;
+            if (e.y < scr_rows / 2) e.scan = SC_LEFT;
             else e.scan = SC_RIGHT;
             e.type = EV_KEY;
             e.ascii = 0;

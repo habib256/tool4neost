@@ -1,6 +1,10 @@
 # Changelog
 
-## Non publié — version GEM
+## Première release (`tosfilecmd-0.4.0`) — 2026-12-19 — version GEM
+
+Premières disquettes publiées, depuis tool4neost. Le programme affiche toujours
+0.4.0 ; il contient en plus ce qui suit, absent du tag `v0.4.0` de l'ancien
+dépôt tosfilecmd.
 
 - **`TOSFCGEM.PRG`** : les mêmes panneaux dans une fenêtre du bureau GEM,
   avec une barre de menus (*File*, *Panel*, *Tools*, construite en mémoire,

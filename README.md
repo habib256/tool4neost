@@ -9,6 +9,11 @@ Native tools for the Atari ST, STE and Mega ST, tested in the
 
 ![TOS File Cmd's two panels in medium resolution](tosFileCommander/docs/screenshots/01-panels.png)
 
+## Download
+
+[TOS File Cmd 0.4.0](https://github.com/habib256/tool4neost/releases/tag/tosfilecmd-0.4.0): bootable 720 KB and 360 KB floppy images, and both
+programs for a hard disk.
+
 ## Build
 
 You need `m68k-elf-gcc` (`brew install m68k-elf-gcc`) and Python 3.

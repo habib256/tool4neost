@@ -62,7 +62,8 @@ Tools and plugins are next: see the [roadmap](TODO.md).
 
 ## Download and boot
 
-Build the disks with `make disk` (a release will carry them), then:
+Download the disks from the [0.4.0 release](https://github.com/habib256/tool4neost/releases/tag/tosfilecmd-0.4.0), or build them with
+`make disk`, then:
 
 | Disk | For |
 |---|---|

@@ -27,6 +27,13 @@ PICS = ["MANDEL.PC3", "RAINBOW.SPC", "RAINBOW.SPU", "RINGS.PC1", "STRIPES.PI2",
         "SUNSET.NEO", "TESTCARD.PI1"]
 
 
+def low_origin(h):
+    """Premier point de l'image basse resolution dans une capture de h lignes.
+    Sous l'image, toujours 47 lignes ; au-dessus, 29 a 60 Hz et 38 a 50 Hz
+    depuis NeoST 1a9e4287f (29 partout avant)."""
+    return 48, h - 200 - 47
+
+
 def spectrum_matches(st, name, work):
     """Chaque point de l'ecran Spectrum 512 (320 x 199) a exactement la
     couleur que donne la formule du format : c'est la preuve que la routine
@@ -36,7 +43,7 @@ def spectrum_matches(st, name, work):
     path = os.path.join(work, name + ".ppm")
     st.shot(path)
     w, h, px = read_ppm(path)
-    x0, y0 = 48, 29
+    x0, y0 = low_origin(h)
     bad = 0
     for y in range(200):
         for x in range(320):
@@ -52,12 +59,12 @@ def screen_ram(st):
 
 def shot_matches(st, res, pal, bm, work, name):
     """Chaque pixel visible a la couleur attendue (bordure basse res. :
-    48 points a gauche, 29 lignes en haut dans NeoST)."""
+    voir low_origin)."""
     path = os.path.join(work, name + ".ppm")
     st.shot(path)
     w, h, px = read_ppm(path)
     rows = stpic.unplanar(res, bm)
-    x0, y0 = (48, 29) if res == 0 else (0, 0)
+    x0, y0 = low_origin(h) if res == 0 else (0, 0)
     rgb = [bytes(stpic.st_rgb(c)) for c in pal]
     bad = 0
     for y in range(0, len(rows), 3):

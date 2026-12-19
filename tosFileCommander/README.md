@@ -33,7 +33,7 @@ the other side — written, closed, read back and compared.
 | **View pictures** | Degas (`.PI1`–`.PI3`), Degas Elite compressed (`.PC1`–`.PC3`), NEOchrome (`.NEO`) and **Spectrum 512** (`.SPU`, `.SPC`: 48 colours on every line, the palette rewritten by a cycle-exact routine). Left/Right leaf through the folder like an album. A colour picture on a monochrome monitor is dithered; a monochrome one on a colour monitor is shown in greys. |
 | **Play music** | YM files (LHA-compressed, as found everywhere) and SNDH tunes (ICE!-packed or not), in the background while you keep working. **M** shows the tune, **P** pauses. |
 | **Open images and archives** | RETURN on a `.ST` or `.MSA` floppy image, or on a `.LZH`/`.LHA`, `.ZIP` or `.ARC` archive, opens it like a folder, read-only. Copy files and whole folders out of it with **C**: the ordinary verified copy, checksums checked on the way. View pictures and texts and play tunes straight from inside. Long names become 8.3 without clashes. |
-| **Floppy tools** | **F**: read a floppy into a `.ST` image, write a `.ST` or `.MSA` image to a floppy, copy a whole floppy with one drive or two, format 360, 720, 800 or 880 KB. Every written track is read back. The floppy TOSFC started from is never overwritten. |
+| **Floppy tools** | **F**: read a floppy into a `.ST` image, write a `.ST` or `.MSA` image to a floppy, copy a whole floppy with one drive or two, format 360, 720 or 800 KB. Every written track is read back. The floppy TOSFC started from is never overwritten. |
 | **Attributes** | Read-only, hidden, system and archive bits, for one file or a tagged batch. |
 | **Mouse or keyboard** | Click to select, click again to open, right-click to tag; click a column title to sort. Every command also has a key, and the familiar function keys work. |
 | **Full screen or GEM** | `TOSFC.PRG` takes the whole screen and boots from `AUTO`. `TOSFCGEM.PRG` runs the same panels in a window of the GEM desktop, with File, Panel and Tools menus and desk accessories at hand. Same code underneath, same safety. |
@@ -87,8 +87,9 @@ On a hard disk, copy `TOSFC.PRG` or `TOSFCGEM.PRG` (or both: they share
 `TOSFC.INF`) anywhere and run it from the desktop.
 
 **Tested on:** EmuTOS 1.x in [NeoST](https://github.com/habib256/neost), as
-an ST (512 KB and 1 MB), an STE, colour and monochrome. Atari's own TOS 1.00
-to 2.06 and real hardware have not been tried yet.
+an ST (512 KB and 1 MB), an STE, colour and monochrome, and Atari's own TOS
+1.00, 1.02, 1.04, 1.62 and 2.06 (US) in the same emulator. Real hardware has
+not been tried yet.
 
 ## The keys you'll use most
 

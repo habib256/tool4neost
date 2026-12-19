@@ -59,6 +59,7 @@ def entry_name(cells):
 class TOSFC(NeoST):
     def __init__(self, **kw):
         super().__init__(**kw)
+        self.gemdos = kw.get("gemdos")
         self.booted = False
 
     # ---- attente ----
@@ -78,7 +79,21 @@ class TOSFC(NeoST):
                 same, last = 0, h
         return waited
 
-    def boot(self, frames=4000):
+    def emutos(self):
+        return self.peek(self.long(0x4F2) + 0x2C, 4) == b"ETOS"
+
+    def boot(self, frames=9000):
+        """Attend les panneaux (le TOS 2.06 teste la memoire, puis attend un
+        disque dur). Avec un disque hote, EmuTOS demarre de C: ; un TOS
+        d'Atari attend d'un pilote de disque dur qu'il mette _bootdev a 2 :
+        on joue ce pilote."""
+        if self.gemdos:
+            for _ in range(frames // 5):
+                if self.running():
+                    break
+                if self.long(0x420) == 0x752019F3 and not self.emutos():
+                    self.cmd("poke 446 0002")
+                self.run(5)
         if not self.wait_for("╚", frames):
             raise BenchError("TOSFC did not show its panels")
         self.idle()

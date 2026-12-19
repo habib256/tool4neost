@@ -26,6 +26,7 @@ import stat
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from neost import ROM  # noqa: E402
 from tosfc import TOSFC, Checks, DISK, ROOT, scratch, host_read, image, fat12  # noqa: E402
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -56,6 +57,18 @@ def emudesk(rez):
     return ("\r\n".join(lines) + "\r\n").encode("ascii")
 
 
+def desktops(rez):
+    """Le fichier de bureau de chaque TOS : EmuTOS, 1.04 et 1.62, 2.06. La
+    ligne #E d'Atari finit par la resolution : 1 basse, 2 moyenne, 3 haute."""
+    atari = emudesk(None).replace(b"#R 01", b"#E 9B %02X" % {None: 1, 1: 2, 2: 3}[rez])
+    return {"EMUDESK.INF": emudesk(rez), "DESKTOP.INF": atari, "NEWDESK.INF": atari}
+
+
+def rom_version():
+    rom = open(ROM, "rb").read(0x30)
+    return 0xFFFF if rom[0x2C:0x30] == b"ETOS" else rom[2] << 8 | rom[3]
+
+
 def gem_disk(work, rez, name):
     """La disquette publiee, refaite avec son EMUDESK.INF. Elle doit porter
     les programmes construits (sinon les symboles seraient faux)."""
@@ -64,7 +77,7 @@ def gem_disk(work, rez, name):
         raise SystemExit("%s is older than build/TOSFCGEM.PRG: run make disk" % DISK)
     version = os.path.basename(DISK)[len("TOSFC-"):-len(".st")]
     img = mkdisk.build(version, open(TOS_PRG, "rb").read(), "720k",
-                       os.path.join(ROOT, "build"), extra={"EMUDESK.INF": emudesk(rez)},
+                       os.path.join(ROOT, "build"), extra=desktops(rez),
                        auto=False)
     path = os.path.join(work, name)
     with open(path, "wb") as f:
@@ -76,7 +89,7 @@ def crashed(st):
     return st.long(0x380) == 0x12345678
 
 
-def boot(st, frames=6000):
+def boot(st, frames=9000):
     """Le bureau, puis TOSFCGEM.PRG lance par la ligne #Z."""
     st.boot(frames)
     st.home_mouse()
@@ -159,8 +172,9 @@ def medium(c, work):
     os.makedirs(hd, exist_ok=True)
     disk = gem_disk(work, 1, "MED.ST")
     # Avec un disque C:, EmuTOS demarre de C: et y lit son EMUDESK.INF.
-    with open(os.path.join(hd, "EMUDESK.INF"), "wb") as f:
-        f.write(emudesk(1))
+    for name, inf in desktops(1).items():
+        with open(os.path.join(hd, name), "wb") as f:
+            f.write(inf)
     st = GemST(disk=disk, gemdos=hd)
     try:
         boot(st)
@@ -266,7 +280,8 @@ def protected(c, work):
         st.select(0, "SHORT.TXT")
         st.letter("c")
         st.press("RETURN")
-        # L'alerte de l'AES : son bouton par defaut est Cancel.
+        # L'alerte de l'AES. Bouton par defaut : Cancel sous EmuTOS, Retry
+        # sous les TOS d'Atari, ou l'on clique donc sur Cancel (a gauche).
         err = None
         for _ in range(6):
             st.run(150)
@@ -274,7 +289,14 @@ def protected(c, work):
             if d and d[0] == "Error":
                 err = d
                 break
-            st.press("RETURN")
+            if st.emutos():
+                st.press("RETURN")
+            else:
+                st.move_to(280, 127)
+                st.run(20)           # l'AES suit le pointeur avec retard
+                st.click_at(280, 127)
+                st.run(60)
+                st.home_mouse()
         c.check(err is not None and "write-protected" in " ".join(err[1]),
                 "write-protected B: : the copy reports it (%s)" % (err,))
         st.hit("RETURN")
@@ -323,6 +345,10 @@ def low(c, work):
 
 def main():
     c = Checks("gem")
+    if rom_version() < 0x104:
+        # Ces TOS ne lancent pas de programme GEM au demarrage (ligne #Z).
+        print("skipped: TOS %x cannot autostart a GEM program" % rom_version())
+        return c.done()
     work = scratch()
     medium(c, work)
     protected(c, work)

@@ -22,7 +22,7 @@ typedef struct {
     unsigned short time, date;
 } NODE;
 
-typedef struct { int used, node, write; long pos; } HANDLE;
+typedef struct { int used, node, write, wrote; long pos; } HANDLE;
 
 static NODE nodes[MAXN];
 static HANDLE handles[MAXH];
@@ -33,6 +33,7 @@ long fd_calls[OP_COUNT];
 long fd_capacity[16];
 int  fd_corrupt_write;
 int  fd_cancel_after;
+int  fd_old_gemdos;
 static int writes_seen;
 
 /* Recherche en cours. */
@@ -64,6 +65,7 @@ void fd_reset(void)
     for (i = 0; i < 16; i++) fd_capacity[i] = -1;
     fd_corrupt_write = 0;
     fd_cancel_after = 0;
+    fd_old_gemdos = 0;
     writes_seen = 0;
     search_n = search_i = 0;
     fd_floppy_reset();
@@ -233,6 +235,7 @@ static int new_handle(int node, int write)
             handles[h].used = 1;
             handles[h].node = node;
             handles[h].write = write;
+            handles[h].wrote = 0;
             handles[h].pos = 0;
             return h + 6;
         }
@@ -283,6 +286,10 @@ long sys_close(int h)
     HANDLE *hp = get_handle(h);
     if (!hp) return EIHNDL;
     hp->used = 0;       /* ferme meme en cas d'erreur, comme le GEMDOS */
+    if (fd_old_gemdos && hp->wrote) {
+        nodes[hp->node].time = FD_NOW_TIME;
+        nodes[hp->node].date = FD_NOW_DATE;
+    }
     if (injected(OP_CLOSE, &code)) return code;
     return 0;
 }
@@ -310,6 +317,7 @@ long sys_write(int h, long n, const void *buf)
     char drive;
     if (!hp || !hp->write) return EIHNDL;
     if (injected(OP_WRITE, &code)) return code;
+    hp->wrote = 1;
     nd = &nodes[hp->node];
     drive = nd->path[0];
     if (fd_capacity[drive - 'A'] >= 0) {

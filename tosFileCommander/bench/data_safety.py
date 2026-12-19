@@ -139,7 +139,9 @@ def main():
         st.select(1, "B:")
         st.press("RETURN")
         d = st.wait_dialog("Disk error")
-        c.check("Drive not ready" in d[1] and "Drive B:" in d[1], "empty drive: Drive not ready")
+        # EmuTOS dit EDRVNR ; les TOS d'Atari, dans NeoST, E_SEEK.
+        what = "Drive not ready" if st.emutos() else "Seek error"
+        c.check(what in d[1] and "Drive B:" in d[1], "empty drive: %s" % what)
         st.letter("r")
         d = st.wait_dialog("Disk error")
         c.check(d is not None, "Retry asks again while the drive is empty")

@@ -53,7 +53,9 @@ l'écraseraient. Examiner ou copier son contenu avant de le renommer.
   MiNT multitâche, un autre programme pourrait créer le même nom entre les
   deux.
 - Les dates de dossiers ne sont pas conservées par une copie (le GEMDOS ne
-  permet pas de les fixer). Celles des fichiers le sont (`Fdatime`).
+  permet pas de les fixer). Celles des fichiers le sont : `Fdatime` sur la
+  copie rouverte, car avant le TOS 1.04 `Fclose` date de l'heure courante un
+  fichier qu'on vient d'écrire (`t_copy_keeps_date`, `bench/ops.py`).
 - Les attributs de dossiers ne sont pas modifiables depuis TOSFC.
 - Un panneau affiche au plus 1024 entrées ; au-delà il le dit. Les
   opérations sur les arborescences lisent au plus 640 entrées par niveau
@@ -61,10 +63,12 @@ l'écraseraient. Examiner ou copier son contenu avant de le renommer.
 - Une ancienne copie d'une disquette a le même secteur de boot que sa
   source : avec un seul lecteur, TOSFC ne peut pas les distinguer et refuse
   de copier sur elle (la formater d'abord).
-- Le formatage 10 et 11 secteurs n'est vérifié que sur l'hôte : NeoST, comme
-  Hatari, refuse de formater une image .ST dans une autre géométrie.
-- Tester sur une vraie machine : les bancs utilisent EmuTOS dans NeoST ;
-  TOS 1.00 à 2.06 n'ont pas encore été essayés (voir [TODO.md](../TODO.md)).
+- Le formatage 10 secteurs est vérifié dans NeoST, mais **NeoST 0.7.9 perd le
+  contenu d'une disquette de 800 Ko à l'éjection**
+  ([lettre à NeoST](../../docs/LETTRE-NEOST.md)). Onze secteurs ne tiennent pas
+  sur une piste avec les intervalles de `Flopfmt` : le lecteur refuse.
+- Aucun essai sur une vraie machine : les bancs tournent dans NeoST, sous
+  EmuTOS et sous les TOS 1.00 à 2.06 d'Atari (voir [TODO.md](../TODO.md)).
 
 ## Résultats de la version 0.4.0
 

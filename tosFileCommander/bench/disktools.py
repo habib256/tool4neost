@@ -9,8 +9,10 @@ disquettes jetables.
     (GEMDOS a bien ete force a relire), l'image relue passe fsck ;
   - ecrire une image .MSA de C: sur B: : les fichiers apparaissent, la relecture
     est identique a l'image d'origine ;
-  - 800 Ko sur une image 720 Ko : NeoST (comme Hatari) refuse de formater
-    une geometrie differente de l'image, TOSFC le dit et n'en fait pas plus ;
+  - formater B: en 800 Ko (10 secteurs, que NeoST garde en memoire) : l'image
+    relue est une disquette de 800 Ko vide qui passe fsck ;
+  - formater B: en 880 Ko : 11 secteurs ne tiennent pas sur une piste avec les
+    intervalles de Flopfmt ; TOSFC le dit et n'en fait pas plus ;
   - copier A: sur B: : B: devient A: ; recommencer ecrase la copie (deux
     lecteurs : ce ne peut pas etre la meme disquette).
 Second passage, sans C: : TOSFC demarre de A:, la disquette du programme ;
@@ -33,7 +35,7 @@ from tosfc import (TOSFC, Checks, DISK, ROOT, scratch, copy_disk,  # noqa: E402
 
 
 def data_disk():
-    b = fat12.Builder("720k", label="DATA")
+    b = fat12.Builder("720k", serial=0x444154, label="DATA")   # boot distinct du programme
     b.add("HELLO.TXT", b"A data floppy.\r\n")
     b.mkdir("WORK")
     b.add("WORK\\NOTES.TXT", bytes(range(256)) * 40)
@@ -132,15 +134,31 @@ def main():
         read_to(st, "b", "BACK.ST")
         c.check(host_read(hd, "C:\\BACK.ST") == sample, "B: read back equals the MSA image")
 
-        # ---- geometrie refusee par le lecteur ----
+        # ---- 10 secteurs par piste ----
         menu(st, "f", "b")
         st.hit("RIGHT")                          # 800K
         st.hit("RETURN")
         st.letter("f")
         st.wait_idle()
+        c.check(st.dialog() is None, "800 KB: format gives no error (%s)"
+                % st.dialog_text().replace("\n", " | "))
+        read_to(st, "b", "FMT800.ST")
+        fmt = host_read(hd, "C:\\FMT800.ST")
+        img = fat12.Image(fmt) if fmt else None
+        c.check(img is not None and len(fmt) == 819200 and not img.fsck()
+                and img.spt == 10 and img.heads == 2 and [p for p, e in img.walk()] == [],
+                "800 KB: the floppy reads back as a clean, empty 800 KB disk")
+
+        # ---- geometrie refusee par le lecteur ----
+        menu(st, "f", "b")
+        st.hit("RIGHT")
+        st.hit("RIGHT")                          # 880K
+        st.hit("RETURN")
+        st.letter("f")
+        st.wait_idle()
         d = st.dialog()
         c.check(d and "Floppy not formatted" in d[1] and "incomplete" in " ".join(d[1]),
-                "800 KB on a 720 KB image: the error is shown (%s)" % (d,))
+                "880 KB does not fit on a track: the error is shown (%s)" % (d,))
         st.hit("RETURN")
 
         # ---- copie A: -> B: ----

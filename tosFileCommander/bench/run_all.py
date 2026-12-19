@@ -37,7 +37,9 @@ def main():
         total_ok += ok
         total += n
         status = "ok" if r.returncode == 0 and m and ok == n else "FAIL"
-        if status != "ok":
+        if status == "ok" and text.startswith("skipped"):
+            status = "skip"
+        if status == "FAIL":
             failed.append(name)
         print("%-12s %-4s %3d/%-3d checks  %5.0f s  %s" % (name, status, ok, n, time.time() - t0, log))
     print("benches: %d/%d checks%s" % (total_ok, total, "" if not failed else ", failed: " + " ".join(failed)))

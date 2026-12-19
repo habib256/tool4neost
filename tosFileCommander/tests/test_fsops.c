@@ -111,6 +111,47 @@ static void t_copy_plain(void)
     free(a);
 }
 
+/* La date suit la copie, y compris sous un GEMDOS d'avant le TOS 1.04. */
+static void t_copy_keeps_date(void)
+{
+    unsigned char *a = pattern(3000, 1);
+    FINFO f, g;
+    int old;
+    for (old = 0; old < 2; old++) {
+        begin(old ? "copy keeps date, old GEMDOS" : "copy keeps date");
+        fd_old_gemdos = old;
+        fd_put("C:\\A.TXT", a, 3000, 0);
+        f = item("C:\\A.TXT");
+        f.time = 0x6000;
+        f.date = 0x0e6e;
+        CHECK(ops_copy(&ops, "C:\\", &f, 1, "D:\\", 0) == 0);
+        g = item("D:\\A.TXT");
+        CHECK(g.time == 0x6000 && g.date == 0x0e6e);
+        CHECK(same("D:\\A.TXT", a, 3000));
+        end();
+    }
+    free(a);
+}
+
+/* La fermeture qui suit la date echoue : la copie est retiree, la source
+ * d'un deplacement reste. */
+static void t_date_close_error(void)
+{
+    unsigned char *a = pattern(3000, 1);
+    FINFO f;
+    begin("close error after the date");
+    fd_put("C:\\A.TXT", a, 3000, 0);
+    f = item("C:\\A.TXT");
+    fd_fail[OP_CLOSE] = 2;              /* la cible, puis la date */
+    fd_fail_code[OP_CLOSE] = EWRITF;
+    ops_copy(&ops, "C:\\", &f, 1, "D:\\", 1);
+    CHECK(ops.errors == 1 && last_error == EWRITF);
+    CHECK(same("C:\\A.TXT", a, 3000));
+    CHECK(!fd_exists("D:\\A.TXT"));
+    end();
+    free(a);
+}
+
 static void t_copy_empty(void)
 {
     FINFO f;
@@ -586,6 +627,8 @@ int main(void)
     t_names();
     t_copy_plain();
     t_copy_empty();
+    t_copy_keeps_date();
+    t_date_close_error();
     t_overwrite_keeps_backup_until_verified();
     t_overwrite_no();
     t_overwrite_all();

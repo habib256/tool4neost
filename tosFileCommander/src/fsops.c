@@ -447,9 +447,18 @@ static long write_copy(OPS *o, const char *src, const char *dst, const FINFO *sf
         if (o->progress) o->progress(o, sf->name);
         if (o->cancel && o->cancel(o)) { r = TE_CANCEL; break; }
     }
-    if (r == 0) sys_settime((int)hd, sf->time, sf->date);
     w = sys_close((int)hd);
     if (r == 0 && w < 0) r = w;
+    if (r == 0) {
+        /* La date, sur le fichier rouvert : avant le TOS 1.04, Fclose met
+         * l'heure courante sur un fichier qu'on vient d'ecrire. */
+        hd = sys_open(dst, 0);
+        if (hd >= 0) {
+            sys_settime((int)hd, sf->time, sf->date);
+            w = sys_close((int)hd);
+            if (w < 0) r = w;
+        }
+    }
     s->close(s->ctx, hs);
     if (r == 0 && verify) r = compare_files(o, src, dst);
     if (r == 0) {

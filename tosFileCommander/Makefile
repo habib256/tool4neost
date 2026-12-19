@@ -161,8 +161,6 @@ bench: disk
 	$(PYTHON) bench/run_all.py
 
 clean:
-	rm -f $(BUILD)/*.o $(BUILD)/*.su $(BUILD)/*.ci $(BUILD)/tosfc.* $(BUILD)/TOSFC.PRG \
-	      $(BUILD)/TOSFCGEM.PRG $(BUILD)/host/*
-	rm -rf $(BUILD)/gem
+	rm -rf $(BUILD)
 
 .PHONY: all disk test bench clean

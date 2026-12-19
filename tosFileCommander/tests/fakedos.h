@@ -22,6 +22,11 @@ extern long fd_capacity[16];
 extern int  fd_corrupt_write;
 /* Declenche l'annulation apres N rappels de progression (0 = jamais). */
 extern int  fd_cancel_after;
+/* GEMDOS d'avant le TOS 1.04 : Fclose met l'heure courante sur un fichier
+ * ecrit, et efface donc une date posee avant la fermeture. */
+extern int  fd_old_gemdos;
+#define FD_NOW_TIME 0x1234
+#define FD_NOW_DATE 0x0e96
 
 void fd_reset(void);
 void fd_mkdir(const char *path);

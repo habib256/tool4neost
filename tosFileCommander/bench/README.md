@@ -27,7 +27,7 @@ temporaires. Un banc refuse une disquette qui ne porte pas le
 | `editor.py` | Taper, ligne nouvelle, coupe (Ctrl+Y), F10, ESC avec ou sans enregistrer, nouveau fichier, refus (1st Word, lecture seule, binaire), fichier de 66 Ko réenregistré identique au bit près, disquette protégée (rien de perdu), aucun `TOSFC.$ED`/`TOSFC.BAK` restant, frappe rapide en fin de fichier, fsck. **25 contrôles.** |
 | `music.py` | YM : 50 appels/s sur un écran 60 Hz, registres identiques à la partition ; SNDH compressé ICE! et en clair (le lecteur 68000 avance), sous-morceau suivant, pause, boîte Musique, arrêt et sortie qui décrochent `etv_timer` ; morceaux abîmés refusés ; **un vrai son** dans la sortie audio de NeoST. **16 contrôles.** |
 | `archives.py` | TEXTS.LZH, PICTURES.ZIP, OLDIES.ARC, OLDDISK.MSA ouverts par RETURN : listes en 8.3, description, « Read-only » ; fichiers et dossiers copiés vers C: identiques octet pour octet (lus en Python par zipfile, lha.py, arcpack.py, fat12.py) ; écriture refusée (supprimer, renommer, créer, attributs, éditer, copier vers, déplacer) ; texte, image (mémoire vidéo exacte) et musique lus dans l'archive ; ESC referme ; ZIP tronqué refusé, CRC faux sans fichier partiel ; disquette inchangée. **42 contrôles.** |
-| `disktools.py` | Disquette B: lue en image sur C: octet pour octet ; formatage 720 Ko (panneau vide aussitôt : GEMDOS a relu, fsck, numéro de série neuf) ; image `.MSA` écrite puis relue identique ; 800 Ko refusé par le lecteur et signalé ; copie A: → B: exacte ; puis, TOSFC démarré de A: : écraser, formater ou copier sur la disquette du programme refusé, image inchangée au bit près ; enfin un **ST à un seul lecteur** (`--drive-b off`, `_nflops = 1`), disquettes changées par `insert` à chaque demande : disquette peu remplie sur 520 ST copiée **en une passe** (la source une fois, la cible une fois), disquette pleine sur 520 ST (plusieurs passes, la mémoire l'impose) et sur 1 Mo (deux passes au plus), mauvaise source et mauvaise cible refusées puis redemandées, copies identiques, sources intactes. FDC au rythme réel. **45 contrôles.** |
+| `disktools.py` | Disquette B: lue en image sur C: octet pour octet ; formatage 720 Ko (panneau vide aussitôt : GEMDOS a relu, fsck, numéro de série neuf) ; image `.MSA` écrite puis relue identique ; 800 Ko relu comme une disquette vide et saine ; 880 Ko refusé par le lecteur et signalé ; copie A: → B: exacte ; puis, TOSFC démarré de A: : écraser, formater ou copier sur la disquette du programme refusé, image inchangée au bit près ; enfin un **ST à un seul lecteur** (`--drive-b off`, `_nflops = 1`), disquettes changées par `insert` à chaque demande : disquette peu remplie sur 520 ST copiée **en une passe** (la source une fois, la cible une fois), disquette pleine sur 520 ST (plusieurs passes, la mémoire l'impose) et sur 1 Mo (deux passes au plus), mauvaise source et mauvaise cible refusées puis redemandées, copies identiques, sources intactes. FDC au rythme réel. **47 contrôles.** |
 | `memory.py` | Creux réel des deux piles après une session chargée, comparé à la réserve et à l'estimation statique de `tools/check_budget.py`. **4 contrôles.** |
 | `gem.py` | La version GEM, lancée par le bureau d'EmuTOS (`EMUDESK.INF`, ligne `#Z`, disquette sans `AUTO\`) : moyenne résolution couleur, 22 lignes, **chaque point de la fenêtre** relu en mémoire vidéo et comparé à la grille ; menus à la souris (Panel > Drives, Tools > aide en deux pages), menu muet pendant Delete, clic dans la fenêtre, copie relue octet pour octet, image plein écran (bitmap exact) puis bureau rendu et fenêtre redessinée au point près, sortie propre ; disquette protégée en B: (alerte de l'AES, image intacte) ; haute résolution au point près ; basse résolution refusée par une alerte. **33 contrôles.** |
 
@@ -60,16 +60,19 @@ NEOST_ROM=/chemin/vers/tos104.img python3 bench/smoke.py   # un autre TOS
 ## Limites honnêtes
 
 Un banc refuse un `neost-headless` construit sur un autre commit que celui
-de `../../neost` (`NEOST_ANY_BUILD=1` pour passer outre). Le formatage 10/11
-secteurs n'est vérifié que sur l'hôte (`test_disk`) : NeoST refuse, comme
-Hatari, une géométrie différente de l'image. Le dialogue « Insert disk B: »
+de `../../neost` (`NEOST_ANY_BUILD=1` pour passer outre). Le formatage
+11 secteurs ne réussit que sur l'hôte (`test_disk`) : il ne tient pas sur une
+piste avec les intervalles de `Flopfmt`. Le dialogue « Insert disk B: »
 d'un ST à un lecteur ne se voit pas sous EmuTOS, qui ne crée pas de B:
 logique dans ce cas.
 
 `repro/` garde les reproductions de deux défauts de NeoST, corrigés le
 2026-10-01 (un appel GEMDOS du disque hôte rejoué après une interruption) :
-elles doivent rester sans erreur.
+elles doivent rester sans erreur. `repro/format_800k_lost.py` montre un défaut
+de NeoST 0.7.9 encore ouvert ([lettre](../../docs/LETTRE-NEOST.md)).
 
-Les bancs tournent sous **EmuTOS** : les TOS 1.00 à 2.06 d'Atari n'ont pas
-encore été essayés, faute de ROM dans l'arbre de NeoST. Un vrai lecteur de
-disquette n'a pas non plus été essayé. Voir [TODO.md](../TODO.md).
+Par défaut les bancs tournent sous **EmuTOS**. `NEOST_ROM` choisit un TOS
+d'Atari, à fournir soi-même ; 1.00, 1.02, 1.04, 1.62 et 2.06 (US) ont été
+passés. Avec un disque hôte, le pilote joue alors celui du disque dur en
+mettant `_bootdev` à 2. `gem.py` est sauté avant le TOS 1.04, qui ne sait pas
+lancer un programme GEM au démarrage. Aucun essai sur une vraie machine. Voir [TODO.md](../TODO.md).

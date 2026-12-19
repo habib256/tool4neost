@@ -24,7 +24,7 @@ lists the drives.
 ║    Name↓    │  Size   │  Date  │Time ║   column titles: the arrow marks the sort
 ║ ↑..         │     <UP>│        │     ║   the parent folder
 ║ MANY        │    <DIR>│23/09/26│12:00║
-║✓BIG      BIN│   78,000│05/05/95│12:00║   ✓ = tagged
+║✓BIG      BIN│   75,000│05/05/95│12:00║   ✓ = tagged
 ╟─────────────┴─────────┴────────┴─────╢
 ║BIG.BIN      Archive                  ║   the selected file, or the tag count
 ╚═════════ 467,968 bytes free ═════════╝
@@ -264,8 +264,9 @@ says **Read-only**. ESC at the top closes it and selects it again.
   memory cannot hold more than a fifth of it. It checks each floppy you
   insert: if the source is still in the drive when it wants the target, it
   asks again. The copy is exact, byte for byte, free sectors included.
-- **Format** — 720 KB (9 sectors, 2 sides), 800 KB (10 sectors), 880 KB
-  (11 sectors; not every drive manages it) or 360 KB (single-sided). The new
+- **Format** — 720 KB (9 sectors, 2 sides), 800 KB (10 sectors), or
+  360 KB (single-sided). 880 KB (11 sectors) is offered too, but the TOS
+  format routine leaves no room for an eleventh sector: expect "Bad sectors". The new
   floppy gets a fresh serial number, so GEMDOS never mistakes it for another.
 
 Protection:

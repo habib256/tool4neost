@@ -1,5 +1,18 @@
 # Changelog
 
+## Non publié
+
+- **TOS 1.00 et 1.02** : les images disque et les archives s'ouvrent. Elles
+  étaient toutes refusées, la valeur rendue par `Fdatime` étant prise pour une
+  erreur.
+- **TOS 1.00 et 1.02** : une copie garde la date du fichier. `Fclose` la
+  remplaçait par l'heure courante ; elle est posée sur le fichier rouvert.
+- Disquette 720 Ko : `BIG.BIN` ramené à 75 000 octets. Les TOS d'Atari comptent
+  deux clusters libres de moins, et `LONG.TXT` ne s'enregistrait plus.
+- Bancs : TOS d'Atari pris en charge (`NEOST_ROM`), cadrage PAL de NeoST
+  (`viewers.py`), formatage 800 Ko réussi et 880 Ko refusé (`disktools.py`).
+- `make clean` retire tout `build/` ; il échouait après `make test` sur macOS.
+
 ## Première release (`tosfilecmd-0.4.0`) — 2026-12-19 — version GEM
 
 Premières disquettes publiées, depuis tool4neost. Le programme affiche toujours

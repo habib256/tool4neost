@@ -11,10 +11,10 @@ progression et ESC, souris, aide, préférences, erreurs critiques.
 
 ### Reste à faire pour clore J1 sur du vrai matériel
 
-- **TOS d'Atari** : les bancs tournent sous EmuTOS. Passer `smoke`, `ops` et
-  `data_safety` sous TOS 1.00, 1.04, 1.62 et 2.06 (`NEOST_ROM=…`), en
-  particulier : `Frename` de dossiers sur TOS 1.00, `Fdatime` sur TOS 1.00,
-  cache GEMDOS et changement de disquette (`Mediach`).
+- ✅ **TOS d'Atari** : bancs passés sous TOS 1.00, 1.02, 1.04, 1.62 et 2.06 US
+  (`NEOST_ROM=…`). Deux défauts d'avant le 1.04 corrigés (`Fdatime`).
+- **Formatage 880 Ko** : proposé, mais toujours refusé. `Flopfmt` laisse trop
+  d'intervalles pour 11 secteurs. Écrire la piste soi-même, ou retirer le choix.
 - **Machine réelle** : un 520/1040 ST avec lecteur de disquette.
 - **Un seul lecteur** : la copie à un lecteur est vérifiée dans NeoST
   (`--drive-b off`, `bench/disktools.py`). Le dialogue « Insert disk B: »
@@ -40,7 +40,7 @@ Spectrum 512 ; éditeur ; musique YM et SNDH en tâche de fond.
 - Musique pendant l'affichage Spectrum 512 : la routine garde le processeur,
   le morceau hoquette ; la routine pourrait appeler elle-même le lecteur
   pendant les lignes de bordure.
-- Le TOS d'Atari (1.00 à 2.06) et une vraie machine, pour tout J2 aussi
+- Une vraie machine, pour tout J2 aussi
   (la routine Spectrum est réglée sur l'émulation de NeoST, fidèle à Hatari).
 
 ## J3 — images disque, archives, disquettes ✅ (0.4.0)
@@ -79,7 +79,9 @@ IDENT — en plugins chargés par `Pexec`, avec un SDK.
 
 ## Côté NeoST (à signaler dans son TODO)
 
-- Des ROM TOS d'Atari dans l'arbre de test, ou une procédure pour les fournir.
+- **Disquette formatée en 800 Ko perdue à l'éjection** (NeoST 0.7.9) :
+  [lettre de correction](../docs/LETTRE-NEOST.md), reproduction dans
+  `bench/repro/format_800k_lost.py`.
 
 ### Livré par NeoST le 2026-10-01 (commits `31c814a`, `496569c`) — exploité
 

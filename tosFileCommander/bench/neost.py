@@ -205,7 +205,8 @@ class NeoST:
     # ---- le programme ----
     def basepage(self):
         os_header = self.long(0x4F2)
-        p_run = self.long(os_header + 0x28)
+        # L'en-tete du TOS 1.00 ne donne pas p_run : adresse fixe $602C.
+        p_run = 0x602C if self.word(os_header + 2) < 0x102 else self.long(os_header + 0x28)
         return self.long(p_run)
 
     def text_base(self):

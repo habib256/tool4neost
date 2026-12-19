@@ -72,11 +72,15 @@ long sys_settime(int h, unsigned short time, unsigned short date)
 
 long sys_gettime(int h, unsigned short *time, unsigned short *date)
 {
-    unsigned short td[2];
+    /* Avant le TOS 1.04, la valeur de retour est la date elle-meme, et $FFFF
+     * pour un mauvais descripteur : on juge sur le tampon. $FFFF $FFFF n'est
+     * pas une date (mois 15). */
+    unsigned short td[2] = { 0xffff, 0xffff };
     long r = Fdatime(td, h, 0);
+    if (td[0] == 0xffff && td[1] == 0xffff) return r < 0 ? r : ERROR;
     *time = td[0];
     *date = td[1];
-    return r;
+    return 0;
 }
 
 long sys_dfree(int drive, unsigned long *freeb, unsigned long *totalb)

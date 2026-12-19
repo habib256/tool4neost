@@ -50,6 +50,7 @@ def main():
     st = TOSFC(disk=copy_disk(DISK, work))
     try:
         st.boot()
+        booted = st.frame
         etv0 = st.long(0x400)
         st.go(0, "A:\\DEMO\\MUSIC\\")
 
@@ -141,7 +142,8 @@ def main():
     wav = os.path.join(work, "sound.wav")
     disk = copy_disk(DISK, work, "A3.ST")
     keys = []
-    frame = 400
+    frame = max(400, booted + 200)      # les TOS d'Atari demarrent plus lentement
+    quiet = frame - 100
     # Racine : AUTO DEMO READ_ME TOSFC -> DEMO ; DEMO : .. ARCHIVES MANY MUSIC ... -> MUSIC ;
     # MUSIC : .. PLAIN.SND TOSFC.SND WELCOME.YM -> WELCOME.YM.
     for sc in ["50", "1c", "50", "50", "50", "1c", "50", "50", "50", "1c"]:
@@ -161,7 +163,7 @@ def main():
         mean = sum(seg) / max(1, len(seg))
         return (sum((s - mean) ** 2 for s in seg) / max(1, len(seg))) ** 0.5
 
-    before = level(300 / 60, 380 / 60)
+    before = level(quiet / 60, (quiet + 80) / 60)
     after = level((frame + 60) / 60, (frame + 280) / 60)
     c.check(after > 300 and after > 20 * (before + 1),
             "the YM2149 is heard: level %.0f while playing, %.0f before" % (after, before))

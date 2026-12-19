@@ -209,7 +209,7 @@ def build(version, prg, geometry, build_dir=None, extra=None, auto=True):
     if geometry == "720k":
         b.add("DEMO\\TEXTS\\MANUAL.TXT", manual_text())
         b.add("DEMO\\TEXTS\\LONG.TXT", long_text())
-        b.add("DEMO\\BIG.BIN", bytes((k * 31 + (k >> 8)) & 0xFF for k in range(78000)),
+        b.add("DEMO\\BIG.BIN", bytes((k * 31 + (k >> 8)) & 0xFF for k in range(75000)),
               date=dos_date(1995, 5, 5))
     return b.build()
 

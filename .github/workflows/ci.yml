@@ -21,8 +21,9 @@ jobs:
         with:
           name: tosfc-disks
           path: |
-            dist/*.st
-            build/TOSFC.PRG
+            tosFileCommander/dist/*.st
+            tosFileCommander/build/TOSFC.PRG
+            tosFileCommander/build/TOSFCGEM.PRG
 
   # Les bancs ont besoin de NeoST : ils ne tournent que sur un executeur
   # auto-heberge qui l'a, designe par la variable de depot NEOST_RUNNER.
@@ -32,4 +33,4 @@ jobs:
     runs-on: ${{ vars.NEOST_RUNNER }}
     steps:
       - uses: actions/checkout@v4
-      - run: make disk && make bench
+      - run: make bench

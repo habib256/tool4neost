@@ -102,7 +102,7 @@ IDENT — en plugins chargés par `Pexec`, avec un SDK.
 ### Livré par NeoST le 2026-09-23 (commit `c70dc1b`) — exploité
 
 - **Identité de build** : `bench/neost.py` compare le `commit` de
-  `neost-headless --version` à `git -C ../neost rev-parse --short=12 HEAD` et
+  `neost-headless --version` à `git -C ../../neost rev-parse --short=12 HEAD` et
   refuse un binaire périmé (`NEOST_ANY_BUILD=1` pour passer outre). C'est un
   binaire périmé qui avait fait échouer `bench/archives.py` (Fclose → EIHNDL).
 - **Trace GEMDOS avec résultat** (`NEOST_GEMDOS_TRACE=1`, sortie dans

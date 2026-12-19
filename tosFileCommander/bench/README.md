@@ -37,7 +37,7 @@ temporaires. Un banc refuse une disquette qui ne porte pas le
 
 Il faut NeoST construit (`cmake -B build && cmake --build build --target
 neost-headless` dans son dépôt). Par défaut les bancs le cherchent dans
-`../neost/build/neost-headless`, avec la ROM EmuTOS 192 Ko US de NeoST :
+`../../neost/build/neost-headless` (NeoST à côté de tool4neost), avec la ROM EmuTOS 192 Ko US de NeoST :
 
 ```sh
 make disk
@@ -60,7 +60,7 @@ NEOST_ROM=/chemin/vers/tos104.img python3 bench/smoke.py   # un autre TOS
 ## Limites honnêtes
 
 Un banc refuse un `neost-headless` construit sur un autre commit que celui
-de `../neost` (`NEOST_ANY_BUILD=1` pour passer outre). Le formatage 10/11
+de `../../neost` (`NEOST_ANY_BUILD=1` pour passer outre). Le formatage 10/11
 secteurs n'est vérifié que sur l'hôte (`test_disk`) : NeoST refuse, comme
 Hatari, une géométrie différente de l'image. Le dialogue « Insert disk B: »
 d'un ST à un lecteur ne se voit pas sous EmuTOS, qui ne crée pas de B:

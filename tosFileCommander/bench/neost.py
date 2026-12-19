@@ -10,7 +10,8 @@ $28), celles de ses variables de la table de symboles du lien
 dessine.
 
 Variables d'environnement :
-  NEOST        l'executable neost-headless (defaut : ../neost/build/)
+  NEOST        l'executable neost-headless (defaut : neost/build/ a cote de
+               tool4neost)
   NEOST_ROM    l'image TOS (defaut : EmuTOS 192 Ko US de NeoST)
 """
 import os
@@ -20,7 +21,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DEFAULT_NEOST = os.path.join(os.path.dirname(ROOT), "neost", "build", "neost-headless")
+# NeoST est attendu a cote du depot tool4neost, dont ROOT est un sous-dossier.
+REPO = os.path.dirname(ROOT)
+DEFAULT_NEOST = os.path.join(os.path.dirname(REPO), "neost", "build", "neost-headless")
 NEOST = os.environ.get("NEOST", DEFAULT_NEOST)
 NEOST_DIR = os.path.dirname(os.path.dirname(os.path.abspath(NEOST)))
 ROM = os.environ.get("NEOST_ROM", os.path.join(NEOST_DIR, "roms", "etos192us.img"))

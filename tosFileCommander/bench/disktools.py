@@ -9,8 +9,9 @@ disquettes jetables.
     (GEMDOS a bien ete force a relire), l'image relue passe fsck ;
   - ecrire une image .MSA de C: sur B: : les fichiers apparaissent, la relecture
     est identique a l'image d'origine ;
-  - formater B: en 800 Ko (10 secteurs, que NeoST garde en memoire) : l'image
-    relue est une disquette de 800 Ko vide qui passe fsck ;
+  - formater B: en 800 Ko (10 secteurs) : l'image
+    relue est une disquette de 800 Ko vide qui passe fsck ; un fichier copie
+    dessus survit a l'ejection et se retrouve dans l'image de l'hote ;
   - formater B: en 880 Ko : 11 secteurs ne tiennent pas sur une piste avec les
     intervalles de Flopfmt ; TOSFC le dit et n'en fait pas plus ;
   - copier A: sur B: : B: devient A: ; recommencer ecrase la copie (deux
@@ -31,7 +32,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tosfc import (TOSFC, Checks, DISK, ROOT, scratch, copy_disk,  # noqa: E402
-                   hd_with_program, host_read, fat12)
+                   hd_with_program, host_read, image, fat12)
 
 
 def data_disk():
@@ -148,6 +149,25 @@ def main():
         c.check(img is not None and len(fmt) == 819200 and not img.fsck()
                 and img.spt == 10 and img.heads == 2 and [p for p, e in img.walk()] == [],
                 "800 KB: the floppy reads back as a clean, empty 800 KB disk")
+        # Relire par l'Atari ne suffit pas : NeoST <= 0.7.9 gardait ces pistes
+        # en memoire et les perdait a l'ejection.
+        st.select(0, "SAMPLE.MSA")
+        st.letter("c")
+        st.hit("RETURN")
+        st.wait_idle()
+        c.check(st.dialog() is None, "800 KB: a file is copied and verified (%s)"
+                % st.dialog_text().replace("\n", " | "))
+        st.cmd("eject B")
+        st.run(100)
+        st.insert("B", disk_b)
+        st.run(100)
+        st.go(1, "B:\\")
+        c.check(st.panel(1)["entries"] == ["SAMPLE.MSA"],
+                "800 KB: the file is still there after eject and insert (%s)" % st.panel(1)["entries"])
+        img = image(disk_b)
+        c.check(os.path.getsize(disk_b) == 819200
+                and img.fsck() == [] and img.read("A:\\SAMPLE.MSA") == host_read(hd, "C:\\SAMPLE.MSA"),
+                "800 KB: the host image is a clean 800 KB disk holding the same bytes")
 
         # ---- geometrie refusee par le lecteur ----
         menu(st, "f", "b")

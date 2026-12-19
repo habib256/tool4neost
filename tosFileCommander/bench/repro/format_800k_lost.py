@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""format_800k_lost.py -- defaut de NeoST : un fichier ecrit sur une
+"""format_800k_lost.py -- defaut de NeoST 0.7.9, corrige dans ses sources le
+2026-12-19 : un fichier ecrit sur une
 disquette formatee en 800 Ko disparait a l'ejection.
 
 TOSFC formate B:, y copie C:\\PAYLOAD.TXT et relit la copie. On ejecte la

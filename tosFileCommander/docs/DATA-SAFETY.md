@@ -63,9 +63,10 @@ l'écraseraient. Examiner ou copier son contenu avant de le renommer.
 - Une ancienne copie d'une disquette a le même secteur de boot que sa
   source : avec un seul lecteur, TOSFC ne peut pas les distinguer et refuse
   de copier sur elle (la formater d'abord).
-- Le formatage 10 secteurs est vérifié dans NeoST, mais **NeoST 0.7.9 perd le
-  contenu d'une disquette de 800 Ko à l'éjection**
-  ([lettre à NeoST](../../docs/LETTRE-NEOST.md)). Onze secteurs ne tiennent pas
+- Le formatage 10 secteurs est vérifié dans NeoST, éjection et remise comprises
+  (`bench/disktools.py`). **La version 0.7.9 publiée de NeoST perd le contenu
+  d'une disquette formatée en 800 Ko à l'éjection** ; c'est corrigé depuis dans
+  ses sources ([lettre à NeoST](../../docs/LETTRE-NEOST.md)). Onze secteurs ne tiennent pas
   sur une piste avec les intervalles de `Flopfmt` : le lecteur refuse.
 - Aucun essai sur une vraie machine : les bancs tournent dans NeoST, sous
   EmuTOS et sous les TOS 1.00 à 2.06 d'Atari (voir [TODO.md](../TODO.md)).

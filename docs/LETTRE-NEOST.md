@@ -5,6 +5,12 @@ Date : 19 décembre 2026
 Version essayée : NeoST 0.7.9, commit `bbc2b35674da+2cf919df`. `src/io/Fdc.cpp`
 est identique dans la tête de `main` (`f988cb500`).
 
+> **Répondu et corrigé le 19 décembre 2026.** NeoST a reproduit la perte et
+> l'a corrigée dans son arbre de travail, au-dessus de `f988cb500` ; la
+> correction reste à publier. Vérifié ici sous EmuTOS et sous TOS 1.04 et
+> 2.06 : `nothing lost`, image hôte de 819 200 octets. Réponse complète :
+> `docs/LETTRE-TOOL4NEOST.md` dans le dépôt NeoST.
+
 Bonjour,
 
 Les bancs de TOS File Cmd ont mis au jour un défaut de NeoST qui fait perdre

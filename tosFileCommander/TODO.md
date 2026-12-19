@@ -79,9 +79,9 @@ IDENT — en plugins chargés par `Pexec`, avec un SDK.
 
 ## Côté NeoST (à signaler dans son TODO)
 
-- **Disquette formatée en 800 Ko perdue à l'éjection** (NeoST 0.7.9) :
-  [lettre de correction](../docs/LETTRE-NEOST.md), reproduction dans
-  `bench/repro/format_800k_lost.py`.
+- ✅ **Disquette formatée en 800 Ko perdue à l'éjection** : corrigé par NeoST le
+  2026-12-19, à publier ([lettre](../docs/LETTRE-NEOST.md)). `disktools.py`
+  éjecte et remet désormais la disquette avant de conclure.
 
 ### Livré par NeoST le 2026-10-01 (commits `31c814a`, `496569c`) — exploité
 
